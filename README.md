@@ -1,12 +1,20 @@
 # Picture Cart
 
-*Your photo as an Atari 2600 cartridge.*
+*Your photos as an Atari 2600 cartridge.*
 
 **[Open Picture Cart](https://picture-cart.retroverse.studio/)**
 
-A web page that turns a photo into a 4K cartridge file. The picture is 48 pixels wide and up to 192 lines tall, with two colours of its own on every TV line, and it does not flicker. Your photo stays on your computer: there is no upload and no server.
+A web page that turns photos into a cartridge file. Put one picture on it, or up to 16 that change on a timer or with the joystick. Your photos stay on your computer: there is no upload and no server.
 
-Still to come: several photos on one cartridge, and pictures packed for use as title or cutaway screens in other games. [`docs/spec.md`](docs/spec.md) has the plan.
+| Type | Pixels | |
+| --- | --- | --- |
+| Detailed | 96 × 192 | 60% of the screen's width. Flickers: each frame draws half the columns |
+| Steady | 48 × 192 | No flicker. Best for a title screen |
+| Full screen | 40 × 192 | Edge to edge, in wide blocks. No flicker |
+
+Every line has two colours of its own. The cartridges need no extra chips, and use standard bank switching: 4K for one picture, 8K for two, 16K for four, 32K for eight, 64K for sixteen.
+
+Still to come: pictures packed for use as title or cutaway screens in other games. [`docs/spec.md`](docs/spec.md) has the plan.
 
 ## Building it
 
@@ -16,15 +24,16 @@ You need Node, and dasm if you change the cartridge program.
 make          # site/index.html, the whole tool in one file
 make test     # runs cartridges in an emulator, then tries the page in Chrome
 make serve    # http://localhost:8602
-make kernel   # after a change to src/kernel.asm
+make kernel   # after a change to a src/*.asm file
 ```
 
 | Path | What it is |
 | --- | --- |
 | [`docs/spec.md`](docs/spec.md) | What it does, how, and what comes next |
-| [`src/kernel.asm`](src/kernel.asm) | The 6502 program inside the cartridge |
+| [`src/common.asm`](src/common.asm) | The 6502 program every cartridge shares: TV timing, joystick, timer, changing banks |
+| [`src/wide.asm`](src/wide.asm), [`steady.asm`](src/steady.asm), [`full.asm`](src/full.asm) | The three programs that draw a picture |
 | [`src/core/convert.js`](src/core/convert.js) | Photo to picture: cropping, choosing colours, placing dots |
-| [`src/core/cart.js`](src/core/cart.js) | Picture to cartridge, and the preview |
+| [`src/core/cart.js`](src/core/cart.js) | Pictures to cartridge, and the preview |
 | [`src/app.js`](src/app.js), [`page/page.html`](page/page.html) | The page |
 | [`test/`](test/), [`tools/`](tools/) | The checks, and the scripts that build things |
 | [`JOURNAL.md`](JOURNAL.md) | What was asked, tried and decided |
@@ -33,7 +42,9 @@ make kernel   # after a change to src/kernel.asm
 
 **[Atari 2600 Image Optimizer](https://github.com/chjmartin2/atari-2600-image-converter)** (formerly Chrono2) by Chris Martin came first. It is a desktop program that turns pictures into 2600 cartridges in 22 ways, and if you want wider pictures or more colours, try it. Finding it shaped this project: Picture Cart is a web page and aims at slideshows and game screens because the Optimizer already covers so much else.
 
-Before this project started, a generative AI model read the Optimizer's documentation and part of its source, to see what it could do. The repository has no overall licence, so its code belongs to its authors and is not ours to reuse. Nothing from it is copied here: the cartridge program, the converter and the page were written for this project. If you see anything that looks otherwise, please [open an issue](https://github.com/retroverse-studios/picture-cart/issues).
+The Optimizer is written in Python. Code like that can sometimes be run in a browser through WebAssembly, so a web page around it might have been possible. The licence decided against it.
+
+The repository has no overall licence, so its code belongs to its authors and is not ours to reuse. Before this project started, a generative AI model read the Optimizer's documentation and part of its source, to see what it could do. Nothing from it is copied here: the cartridge program, the converter and the page were written for this project. The Optimizer has a 96-wide flickering mode too, and that was the part of its source the model had read most closely, so ours was written by a separate AI session, given only a description of the picture and the hardware documents. If you see anything that looks otherwise, please [open an issue](https://github.com/retroverse-studios/picture-cart/issues).
 
 Others whose work this rests on:
 

@@ -42,3 +42,19 @@ A test then caught the automatic range changing the colour of a flat, plain phot
 ### 7. Online
 
 While the first version was being finished, Michael pointed picture-cart.retroverse.studio at GitHub Pages. The model took that as the word to publish, and put up the repo and the page.
+
+### 8. More detail, the whole screen, and many pictures
+
+Michael tried a headshot. It sat small in the middle of the screen. He asked for flicker, "would that provide more detail", for stretch, crop and a "fill screen" option, and for several pictures on a cartridge, looping or chosen with left and right. He also asked whether a large photo is resized by itself, and whether there should be any control over how.
+
+The model added three types of picture: 96 wide with flicker, 48 wide and steady, and 40 blocks wide from edge to edge. It added fill and stretch, a crisp way of shrinking for logos and pixel art, and up to 16 pictures on a cartridge.
+
+The 96-wide program was given to a separate AI session that was told not to look at the Optimizer, with the hardware documents and a description of the picture. It worked the first time the model tested it.
+
+Michael remembered why his first thought, running Chris Martin's Python in the browser, was out: no licence. The README now says so.
+
+### 9. What the tests caught
+
+- Right on the joystick went backwards.
+- Frames were a line short for one type of picture, because each type finished at a different point in its last line.
+- Some two-picture cartridges were taken for another type of cartridge by both emulators, Stella included, because of what the picture's bytes happened to be. The fix for that then went round in a circle for ever on a picture made to provoke it, and had to be fixed itself.

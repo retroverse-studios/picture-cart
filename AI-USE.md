@@ -6,28 +6,28 @@ Some people in the Atari 2600 scene would rather not use or support things made 
 
 - **Research.** Searched for existing tools, and read the documentation and part of the source of Chris Martin's Atari 2600 Image Optimizer to see what it could do.
 - **Spec.** Wrote [`docs/spec.md`](docs/spec.md) from a conversation with me, and suggested the name.
-- **Cartridge program.** Wrote the 6502 assembly in [`src/kernel.asm`](src/kernel.asm).
+- **Cartridge programs.** Wrote the 6502 assembly in [`src/`](src/): the shared part, and one program for each type of picture.
 - **Code.** Wrote the converter, the page, the build and the tests.
 - **Example picture.** Wrote the program that draws the lighthouse the page opens with.
 - **Text.** Wrote the page's words, the README, the journal and this file.
 
 ## What I did
 
-I asked for a way to show a photo on a 2600. When the search found a tool that already does much of it, I chose a web page as the form, dropped my first idea of a single-colour picture, and asked for the two things that set this apart: several photos on one cartridge, like a picture frame, and pictures that can be used as title or cutaway screens in other games. I asked for the earlier tool to be credited and for a permissive licence. [`JOURNAL.md`](JOURNAL.md) records the decisions as they happen.
+I asked for a way to show a photo on a 2600. When the search found a tool that already does much of it, I chose a web page as the form, dropped my first idea of a single-colour picture, and asked for the two things that set this apart: several photos on one cartridge, like a picture frame, and pictures that can be used as title or cutaway screens in other games. After trying the first version with a photo I asked for more detail through flicker, a way to fill the screen, stretching as well as cropping, and the slideshow. I asked for the earlier tool to be credited and for a permissive licence. [`JOURNAL.md`](JOURNAL.md) records the decisions as they happen.
 
 ## What AI did not make
 
 The techniques, the hardware knowledge and the tools this rests on. The [credits](README.md#credits) name them.
 
-No code comes from the Atari 2600 Image Optimizer. Its repository has no overall licence, so its code is not ours to reuse. The model that wrote this project's first version had read parts of it, including the assembly it makes for two of its picture modes. That is stated here so that anyone can compare the two.
+No code comes from the Atari 2600 Image Optimizer. Its repository has no overall licence, so its code is not ours to reuse. The model that wrote this project's first version had read parts of it, including the assembly it makes for two of its picture modes. One of those is a 96-wide flickering picture. The program for ours, [`src/wide.asm`](src/wide.asm), was written by a separate session that was told not to look at the Optimizer and was given only a description of the picture and the hardware documents. That is stated here so that anyone can compare the two.
 
 ## How the work is checked
 
 I check the work by using it: my own photos through the page, and the cartridges it makes in Stella and on a real Atari 2600 from a Harmony cartridge. That is the plan for each stage of this project. I do not review the code line by line; the automated checks below do that job.
 
-`make test` makes cartridges and runs them in an emulator (6502.ts). Every pixel on the screen must match the page's preview, and every frame must be exactly 262 lines, the length an NTSC television expects. One of the pictures is random dots with random colours on all 192 lines. Another test changes a single dot and confirms the check notices.
+`make test` makes cartridges and runs them in an emulator (6502.ts). Every pixel on the screen must match the page's preview, and every frame must be exactly 262 lines, the length an NTSC television expects. Each type of picture is tried with random dots and random colours on all 192 lines. Cartridges of 2, 3, 8 and 16 pictures are played through with the joystick, and the timer and the hold button are tried. Another test changes a single dot and confirms the check notices.
 
-It then opens the page in Chrome with no window, gives it a photo, tries every control, saves a cartridge and runs that too. It checks that a file that is not a photo gets a message, that the page asks the network for nothing and is refused if it tries, and that it fits a phone.
+It then opens the page in Chrome with no window, gives it photos, one of them 3840 by 2160, tries every control, saves a cartridge and runs that too. It checks that a file that is not a photo gets a message, that the page asks the network for nothing and is refused if it tries, and that it fits a phone.
 
 Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/picture-cart/issues) or send a pull request.
 

@@ -1,34 +1,65 @@
-// A converted picture is { ink, paper, bits }: for each of the 192 lines two colour numbers,
-// and for each of its 48 pixels whether it is ink (1) or paper (0).
+// A converted picture is { kind, wide, ink, paper, bits }: for each of the 192 lines two colour
+// numbers, and for each of its pixels whether it is ink (1) or paper (0).
 import { PALETTE } from './palette.js';
-import { CODE, CODE_AT, TABLES } from './kernel.js';
+import { KERNELS } from './kernels.js';
+import { PACK } from './pack.js';
+import { settle } from './settle.js';
 
-export const WIDE = 48, LINES = 192, LEFT = 56;           // LEFT: where the picture starts on the 160-pixel screen
-const PAIRS = LINES / 2;
+export const LINES = 192;
+// wide: pixels across. dot: how many of the screen's 160 positions one covers. left: where the
+// picture starts. duty: how much of the time the ink is lit; the rest of the time it is paper.
+export const KINDS = {
+  wide: { wide: 96, dot: 1, left: 32, duty: 0.5 },
+  steady: { wide: 48, dot: 1, left: 56, duty: 1 },
+  full: { wide: 40, dot: 4, left: 0, duty: 1 },
+};
+export const MOST = 16;                                    // pictures on one cartridge
 
-export function buildCart(pic) {
-  const rom = new Uint8Array(4096), code = atob(CODE);
-  for (let i = 0; i < code.length; i++) rom[CODE_AT + i] = code.charCodeAt(i);
-  for (let y = 0; y < LINES; y++) {
-    const at = PAIRS - 1 - (y >> 1), [paper, ink, ...sprites] = TABLES[y & 1];
-    rom[paper + at] = pic.paper[y];
-    rom[ink + at] = pic.ink[y];
-    sprites.forEach((table, s) => {
-      let b = 0;
-      for (let x = 0; x < 8; x++) b = (b << 1) | pic.bits[y * WIDE + s * 8 + x];
-      rom[table + at] = b;
-    });
-  }
-  return rom;
+// The sizes of cartridge: how many 4K banks, and the first bank-switch address.
+const SIZES = [{ banks: 1, hot: 0xfff8 }, { banks: 2, hot: 0xfff8 }, { banks: 4, hot: 0xfff6 }, { banks: 8, hot: 0xfff4 }, { banks: 16, hot: 0xffe0 }];
+export const sizeFor = (count) => SIZES.find((s) => s.banks >= count);
+
+function bankOf(pic) {
+  const { at, code } = KERNELS[pic.kind], rom = Uint8Array.from(atob(code), (c) => c.charCodeAt(0));
+  PACK[pic.kind](rom, at, pic);
+  settle(rom, at, pic.kind === 'steady' ? 96 : 192);
+  return { rom, at };
 }
 
-// The 160 x 192 screen the cartridge draws, as RGBA.
-export function screen(pic) {
-  const out = new Uint8ClampedArray(160 * LINES * 4);
-  for (let y = 0; y < LINES; y++) for (let x = 0; x < 160; x++) {
-    const px = x - LEFT, on = px >= 0 && px < WIDE;
-    const c = PALETTE[on ? (pic.bits[y * WIDE + px] ? pic.ink[y] : pic.paper[y]) >> 1 : 0];
-    out.set([...c, 255], (y * 160 + x) * 4);
+// One or more pictures, one to a bank. seconds: how long each stays, 0 for joystick only.
+export function buildCart(pics, seconds = 0) {
+  if (!pics.length || pics.length > MOST) throw new Error('1 to ' + MOST + ' pictures');
+  const { banks, hot } = sizeFor(pics.length), out = new Uint8Array(banks * 4096), time = pics.length > 1 ? Math.round(seconds * 60) : 0, made = pics.map(bankOf);
+  for (let b = 0; b < banks; b++) {
+    const { rom, at } = made[b % made.length];              // spare banks repeat a picture and are never shown
+    out.set(rom, b * 4096);
+    const put = (a, ...v) => out.set(v, b * 4096 + a);
+    put(at.Switch + 1, hot & 255, hot >> 8);
+    put(at.Count, pics.length);
+    put(at.Time, time & 255, time >> 8);
+    put(at.Sign, b);                                        // so that no two banks are the same: emulators take a repeat for a smaller cartridge
+    // What tells emulators that a 64K cartridge is type EF: its name, or an instruction that switches banks
+    if (banks === 16) { put(0xff8, 0x45, 0x46, 0x45, 0x46); put(at.Sign, 0xad, 0xe0, 0xff); }
+  }
+  return out;
+}
+
+const LINEAR = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), ENCODE = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+// What the eye makes of ink that is lit for only part of the time
+export const blend = (paper, ink, duty) => paper.map((p, c) => 255 * ENCODE(LINEAR(p / 255) * (1 - duty) + LINEAR(ink[c] / 255) * duty));
+
+// The 160 x 192 screen the cartridge draws, as RGBA. `half` is null for the picture as the eye
+// blends it, or 0 or 1 for one of a flickering picture's two frames: which 8-pixel columns
+// show their ink, even or odd.
+export function screen(pic, half = null) {
+  const { left, dot, duty } = KINDS[pic.kind], out = new Uint8ClampedArray(160 * LINES * 4);
+  for (let y = 0; y < LINES; y++) {
+    const paper = PALETTE[pic.paper[y] >> 1], ink = PALETTE[pic.ink[y] >> 1], mixed = duty < 1 && half === null ? blend(paper, ink, duty) : ink;
+    for (let x = 0; x < 160; x++) {
+      const px = Math.floor((x - left) / dot), on = x >= left && px < pic.wide;
+      const lit = on && pic.bits[y * pic.wide + px] && (duty === 1 || half === null || ((px >> 3) & 1) === half);
+      out.set([...(on ? (lit ? mixed : paper) : PALETTE[0]), 255], (y * 160 + x) * 4);
+    }
   }
   return out;
 }

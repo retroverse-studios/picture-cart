@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Picture Cart: your photo as an Atari 2600 cartridge</title>
-<meta name="description" content="Turn a photo into a cartridge file that shows it on an Atari 2600. It all happens in your browser, and your photo is never uploaded.">
+<title>Picture Cart: your photos as an Atari 2600 cartridge</title>
+<meta name="description" content="Turn photos into a cartridge file for the Atari 2600: one picture, or a slideshow of up to 16. It all happens in your browser, and nothing is uploaded.">
 <meta property="og:title" content="Picture Cart">
-<meta property="og:description" content="Turn a photo into a cartridge file for the Atari 2600, in your own browser.">
+<meta property="og:description" content="Turn your photos into a cartridge file for the Atari 2600, in your own browser.">
 <meta property="og:url" content="https://picture-cart.retroverse.studio/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2312282c' d='M1 0h14v16H1z'/%3E%3Cpath fill='%23ff9d7a' d='M3 2h10v9H3z'/%3E%3Cpath fill='%23fff3b8' d='M5 4h3v3H5z'/%3E%3Cpath fill='%231d6b6b' d='M3 8h10v3H3z'/%3E%3C/svg%3E">
 <style>
@@ -43,21 +43,26 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(26px,4vw,60px)}
 .foot{background:var(--ink);color:#d9ebe8;font-size:15px}.foot a{color:var(--top)}.foot p{max-width:84ch}.foot pre{white-space:pre-wrap;font-size:13px;max-height:300px;overflow:auto}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
 @media(max-width:880px){.two,.cols{grid-template-columns:minmax(0,1fr)}.set{position:static}}
+#strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}#strip button{padding:3px;border-color:transparent;background:#000;border-radius:8px}#strip button[aria-pressed=true]{border-color:var(--top)}#strip canvas{border-radius:4px}
+.knobs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.knobs button{border-color:#7fa19d;color:#fff;font-size:14px;padding:0 14px}.set :focus-visible{outline-color:var(--top)}button:disabled{opacity:.4;cursor:default}
+.small{margin-top:10px}.small button{min-height:44px;font-size:15px}[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#flickbox{display:none}}
 </style>
 </head>
 <body>
 <header class="band top"><div class="in">
 <h1>Picture Cart</h1>
-<p class="lede">Turn a photo into a cartridge file for the Atari 2600. The picture is 48 pixels wide, with two colours of its own on every TV line, and it holds still: no flicker.</p>
+<p class="lede">Turn your photos into a cartridge file for the Atari 2600. Put one on it, or up to 16 that change by themselves or with the joystick.</p>
 <div class="two">
-<div class="set"><canvas id="tv" width="160" height="192" role="img" aria-label="Your picture as the Atari 2600 would show it"></canvas><p id="note">An example. Choose a photo to see yours.</p></div>
+<div class="set"><canvas id="tv" width="160" height="192" role="img" aria-label="Your picture as the Atari 2600 would show it"></canvas><p id="note"></p><label class="check" id="flickbox"><input type="checkbox" id="flick"> Show the flicker (flashing)</label><div id="strip" role="group" aria-label="Pictures on the cartridge"></div><div class="knobs"><button type="button" id="earlier">Move earlier</button><button type="button" id="later">Move later</button><button type="button" id="remove">Remove</button></div></div>
 <main class="panel">
-<h3>1. Your photo</h3>
-<div class="drop" id="drop"><p id="which">Drop a photo here. It stays on this computer: there is no upload.</p><input type="file" id="file" accept="image/*"><label class="btn" for="file">Choose photo</label></div>
+<h3>1. Your photos</h3>
+<div class="drop" id="drop"><p id="which">Drop photos here, any size. They stay on this computer: there is no upload.</p><input type="file" id="file" accept="image/*" multiple><label class="btn" for="file">Add photos</label></div>
 
 <h3>2. How it fits</h3>
 <div class="row">
-<label><span>Shape</span><select id="shape"><option value="photo">The photo's own shape</option><option value="square">Square</option><option value="portrait">Portrait, 3 by 4</option><option value="tall">Full height of the screen</option></select></label>
+<label><span>Picture type</span><select id="kind"><option value="wide">Detailed: 96 wide, flickers</option><option value="steady">Steady: 48 wide, no flicker</option><option value="full">Full screen: 40 wide blocks, no flicker</option></select></label>
+<label><span>Fit</span><select id="shape"><option value="fill">Fill it, cropping the photo</option><option value="stretch">Stretch the whole photo to fill it</option><option value="photo">Keep the photo's shape</option><option value="square">Square</option></select></label>
 <label><span>Zoom <output></output></span><input type="range" id="zoom" min="1" max="6" step="0.05" value="1"></label>
 <label><span>Left to right</span><input type="range" id="x" min="0" max="1" step="0.01" value="0.5"></label>
 <label><span>Top to bottom</span><input type="range" id="y" min="0" max="1" step="0.01" value="0.5"></label>
@@ -67,6 +72,7 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 <div class="row">
 <label><span>Colours</span><select id="colours"></select></label>
 <label><span>In-between shades</span><select id="dither"><option value="spread">Scattered dots</option><option value="pattern">Patterned dots</option><option value="none">None, flat colours</option></select></label>
+<label><span>Shrinking the photo</span><select id="shrink"><option value="smooth">Smooth, for photos</option><option value="crisp">Crisp, for logos and pixel art</option></select></label>
 <label><span>Brightness <output></output></span><input type="range" id="brightness" min="-1" max="1" step="0.02" value="0"></label>
 <label><span>Contrast <output></output></span><input type="range" id="contrast" min="-1" max="1" step="0.02" value="0"></label>
 <label><span>Colour strength <output></output></span><input type="range" id="colour" min="0" max="2" step="0.02" value="1"></label>
@@ -74,28 +80,37 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 </div>
 <label class="check"><input type="checkbox" id="levels" checked> Use the full range from dark to light</label>
 
-<div class="do"><button type="button" class="go" id="save">Save the cartridge</button><button type="button" id="png">Save the preview</button><button type="button" id="reset">Start over</button></div>
+<div class="do small"><button type="button" id="all">Use this look for every picture</button><button type="button" id="reset">Reset this picture</button></div>
+
+<h3>4. The cartridge</h3>
+<label><span>Change the picture</span><select id="seconds"><option value="3">Every 3 seconds</option><option value="5" selected>Every 5 seconds</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="0">Only with the joystick</option></select></label>
+<p class="hint" id="size"></p>
+<div class="do"><button type="button" class="go" id="save">Save the cartridge</button><button type="button" id="png">Save this preview</button></div>
 <p id="msg" role="status"></p>
 </main>
 </div></div></header>
 
 <section class="band"><div class="in cols">
-<div><h2>What you get</h2>
-<p>A 4K <code>.bin</code> file for NTSC consoles. Open it in <a href="https://stella-emu.github.io/">Stella</a>, or copy it to a flash cartridge such as a Harmony.</p>
+<div><h2>The three types</h2>
+<p><b>Detailed</b> is 96 pixels wide, 60% of the screen. The console can only draw 48 of them at once, so it shows half the columns on one frame and half on the next. You see all of it, with some flicker, and dots look softer because each is lit half the time.</p>
+<p><b>Steady</b> is 48 pixels wide and does not flicker. It is the best choice for a title screen, or for a tall, narrow crop.</p>
+<p><b>Full screen</b> reaches every edge. Its 40 blocks are wide and one TV line tall, so it suits skies, sunsets and bold shapes more than faces.</p>
+<p>All three have up to 192 lines, and two colours of their own on every line.</p>
 <h2>Getting a good picture</h2>
-<p>Pick a photo with one clear subject and zoom in on it. A wide photo ends up small, because the picture can only be 48 pixels across. Square and portrait crops use more of the screen.</p>
-<p>Each line has two colours and the dots between them. A line that crosses three strong colours has to give one up.</p></div>
-<div><h2>How it works</h2>
-<p>The console has no picture memory. A program feeds the TV line by line, as the beam moves. Here it draws both of the console's sprites three times, side by side, and swaps their contents while they are being drawn. That makes 48 pixels.</p>
-<p>The page tries every pair of the console's 128 colours on every line, and keeps the pair whose mixes come closest to your photo.</p>
+<p>Pick a photo with one clear subject and zoom in on it. A line that crosses three strong colours has to give one up, so a plain background helps.</p></div>
+<div><h2>Playing the cartridge</h2>
+<p>With more than one picture, left and right on the joystick change it, and the button holds the one showing until you press it again. The pictures go round and start over.</p>
+<p>You get a <code>.bin</code> file for NTSC consoles, 4K for each picture: 4K, 8K, 16K, 32K or 64K. Open it in <a href="https://stella-emu.github.io/">Stella</a>, where the arrow keys and Space are the joystick, or copy it to a flash cartridge such as a Harmony.</p>
+<h2>How it works</h2>
+<p>The console has no picture memory. A program feeds the TV line by line, as the beam moves. The page tries every pair of the console's 128 colours on every line, and keeps the pair whose mixes come closest to your photo.</p>
 <h2>Another tool to try</h2>
-<p><a href="https://github.com/chjmartin2/atari-2600-image-converter">Atari 2600 Image Optimizer</a> by Chris Martin is a desktop program with 22 kinds of picture, including wider ones and ones that mix more colours by flickering.</p></div>
+<p><a href="https://github.com/chjmartin2/atari-2600-image-converter">Atari 2600 Image Optimizer</a> by Chris Martin is a desktop program with 22 kinds of picture, including ones that mix more colours by flickering and ones for cartridges with extra chips.</p></div>
 </div></section>
 
 <footer class="band foot"><div class="in">
 <h2>Who made this</h2>
 <p>Picture Cart, this page and its words were made by generative AI models under the direction of Michael Borck of <a href="https://retroverse.studio/">RetroVerse Studios</a>, a long-time watcher of the 2600 scene. <a href="https://github.com/retroverse-studios/picture-cart/blob/main/AI-USE.md">AI-USE.md</a> says which parts, and how they are checked. The code is on <a href="https://github.com/retroverse-studios/picture-cart">GitHub</a>, MIT licence.</p>
-<p>The 48-pixel picture is an old technique of the 2600's own programmers, and the people who wrote it down are named in the <a href="https://github.com/retroverse-studios/picture-cart#credits">credits</a>. The colours come from <a href="https://github.com/6502ts/6502.ts">6502.ts</a> by Christian Speckner. More of our 2600 work is at <a href="https://2600.retroverse.studio/">2600.retroverse.studio</a>.</p>
+<p>Drawing pictures like these is an old craft among 2600 programmers, and some of them are named in the <a href="https://github.com/retroverse-studios/picture-cart#credits">credits</a>. The colours come from <a href="https://github.com/6502ts/6502.ts">6502.ts</a> by Christian Speckner. More of our 2600 work is at <a href="https://2600.retroverse.studio/">2600.retroverse.studio</a>.</p>
 <p>This page is not made or approved by Atari.</p>
 <details><summary>Licences</summary><pre>/*NOTICES*/</pre></details>
 </div></footer>

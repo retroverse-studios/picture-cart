@@ -1,5 +1,5 @@
-; Picture Cart: the program inside the cartridge. It shows one still picture,
-; 48 pixels wide and 192 lines tall, with two colours of its own on every line.
+; Picture Cart: the steady kind of picture, 48 pixels wide and 192 lines tall, with
+; two colours of its own on every line.
 ;
 ; The two player sprites, each drawn three times side by side, make the 48 pixels. The
 ; background colour is the line's second colour, and a black playfield covers it to the
@@ -10,38 +10,13 @@
 ; upper and lower line of each pair. The counting is then shared between the two, and each
 ; line comes to exactly 76.
 ;
-; The tables, 96 bytes each and bottom pair first, are filled in by src/core/cart.js.
+; The tables, 96 bytes each and bottom pair first, are filled in by src/core/pack.js.
 ; Build: node tools/build-kernel.mjs
 
-        processor 6502
+        include "names.asm"
 
-VSYNC   = $00
-VBLANK  = $01
-WSYNC   = $02
-NUSIZ0  = $04
-NUSIZ1  = $05
-COLUP0  = $06
-COLUP1  = $07
-COLUPF  = $08
-COLUBK  = $09
-CTRLPF  = $0A
-PF0     = $0D
-PF1     = $0E
-PF2     = $0F
-RESP0   = $10
-RESP1   = $11
-GRP0    = $1B
-GRP1    = $1C
-HMP0    = $20
-HMP1    = $21
-VDELP0  = $25
-VDELP1  = $26
-HMOVE   = $2A
-INTIM   = $284
-TIM64T  = $296
-
-pair    = $80           ; which pair of lines is next, 95 at the top down to 0
-hold    = $81
+pair    = $90           ; which pair of lines is next, 95 at the top down to 0
+hold    = $91
 
 PAIRS   = 96
 
@@ -66,21 +41,18 @@ L3      = $F660
 L4      = $F700
 L5      = $F760
 
-        SEG CODE
         ORG $F000
-        ds $800, 0
+        ds $800, 1      ; 1 is never a colour. If a bank's first 128 bytes matched the next
+                        ; 128, as a plain dark picture's could, emulators would think the
+                        ; cartridge had extra RAM there
 
-Start
-        sei
-        cld
-        ldx #$FF
-        txs
-        inx
-        txa
-.clear  sta $00,x       ; clear the TIA and RAM
-        inx
-        bne .clear
-
+Setup
+        lda #0
+        sta COLUPF
+        sta COLUBK
+        sta GRP0
+        sta GRP1
+        sta GRP0
         lda #3          ; three copies of each player, close together
         sta NUSIZ0
         sta NUSIZ1
@@ -93,6 +65,8 @@ Start
         sta PF1
         lda #$03
         sta PF2         ; black from the edges in to the picture
+        lda #PAIRS-1
+        sta pair
 
         ; player 0 at the picture's left edge, player 1 eight pixels to its right
         sta WSYNC
@@ -108,29 +82,15 @@ Start
         sta HMP1
         sta WSYNC
         sta HMOVE
+        rts
 
-Frame
-        lda #2
-        sta VBLANK
-        sta WSYNC
-        sta VSYNC
-        sta WSYNC
+Picture
         sta WSYNC
         lda #0
-        sta WSYNC
-        sta VSYNC
-        lda #43
-        sta TIM64T
-        lda #PAIRS-1
-        sta pair
-.above  lda INTIM
-        bne .above
-        sta WSYNC
-        sta VBLANK      ; A is 0: the beam on
+        sta VBLANK      ; the beam on
         ldx #9          ; wait for the point in the line where the loop's sprite writes end
 .wait   dex
         bne .wait
-        nop
         jmp Enter
 
         align 256
@@ -186,14 +146,6 @@ Enter   ldy pair        ; 57
         sta GRP0
         sta GRP1
         sta GRP0
-        sta WSYNC
-        lda #2
-        sta VBLANK
-        lda #35
-        sta TIM64T
-.under  lda INTIM
-        bne .under
-        jmp Frame
+        rts
 
-        ORG $FFFA
-        .word Start, Start, Start
+        include "common.asm"

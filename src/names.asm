@@ -1,0 +1,39 @@
+; The console's registers, and the RAM the shared program uses.
+
+        processor 6502
+
+VSYNC   = $00
+VBLANK  = $01
+WSYNC   = $02
+NUSIZ0  = $04
+NUSIZ1  = $05
+COLUP0  = $06
+COLUP1  = $07
+COLUPF  = $08
+COLUBK  = $09
+CTRLPF  = $0A
+PF0     = $0D
+PF1     = $0E
+PF2     = $0F
+RESP0   = $10
+RESP1   = $11
+GRP0    = $1B
+GRP1    = $1C
+HMP0    = $20
+HMP1    = $21
+VDELP0  = $25
+VDELP1  = $26
+HMOVE   = $2A
+HMCLR   = $2B
+INPT4   = $3C
+SWCHA   = $280
+INTIM   = $284
+TIM64T  = $296
+
+frame   = $80           ; goes up by one each frame
+bank    = $81           ; the picture showing, from 0
+left    = $82           ; frames until the next picture (2 bytes)
+held    = $84           ; not 0: the timer is stopped
+stick   = $85           ; the joystick and button as they were last frame
+
+        SEG CODE

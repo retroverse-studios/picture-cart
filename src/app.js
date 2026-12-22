@@ -1,56 +1,103 @@
-// The page: reads the controls, converts, draws the preview and saves the files.
-import { buildCart, screen, LINES } from './core/cart.js';
+// The page: a list of pictures, each with its own settings, the preview, and the files it saves.
+import { buildCart, screen, sizeFor, KINDS, LINES, MOST } from './core/cart.js';
 import { convert, DEFAULTS } from './core/convert.js';
 import { example } from './core/example.js';
 import { PALETTE } from './core/palette.js';
 
 const $ = (id) => document.getElementById(id), KEYS = Object.keys(DEFAULTS);
-let photo = example(), name = 'example', pic = null, due = 0;
+// { name, photo, look, pic }. The example gives way to the first photo added.
+let list = [{ name: 'example', photo: example(), look: { ...DEFAULTS }, example: true }], now = 0, due = 0;
 
 const HUES = ['Grey only', 'Yellow only', 'Amber only', 'Orange only', 'Red only', 'Magenta only', 'Purple only', 'Violet only', 'Blue only', 'Sky blue only', 'Teal only', 'Sea green only', 'Green only', 'Lime only', 'Olive only', 'Tan only'];
 $('colours').add(new Option('All 128', 'all'));
 HUES.forEach((h, i) => { const o = new Option(h, i); o.style.background = `rgb(${PALETTE[i * 8 + 5]})`; $('colours').add(o); });
 
 const say = (text, bad) => { $('msg').textContent = text; $('msg').classList.toggle('bad', !!bad); };
-const settings = () => Object.fromEntries(KEYS.map((k) => { const e = $(k); return [k, e.type === 'checkbox' ? e.checked : e.type === 'range' ? Number(e.value) : e.value]; }));
+const read = () => Object.fromEntries(KEYS.map((k) => { const e = $(k); return [k, e.type === 'checkbox' ? e.checked : e.type === 'range' ? Number(e.value) : e.value]; }));
+const write = (look) => { for (const k of KEYS) { const e = $(k); if (e.type === 'checkbox') e.checked = look[k]; else e.value = look[k]; } };
+const paint = (canvas, pic, half) => canvas.getContext('2d').putImageData(new ImageData(screen(pic, half), 160, LINES), 0, 0);
+const make = (p) => (p.pic ??= convert(p.photo, p.look));
 
-function draw() {
-  due = 0;
-  pic = convert(photo, settings());
-  $('tv').getContext('2d').putImageData(new ImageData(screen(pic), 160, LINES), 0, 0);
+// --- the preview ---
+let halves = null;                                         // a flickering picture's two frames, while they are being shown
+function show() {
+  const p = list[now], flickers = KINDS[p.look.kind].duty < 1;
+  make(p); paint($('tv'), p.pic); paint($('strip').children[now].firstChild, p.pic);
+  $('flickbox').hidden = !flickers;
+  halves = flickers && $('flick').checked ? [0, 1].map((h) => new ImageData(screen(p.pic, h), 160, LINES)) : null;
+  if (halves) requestAnimationFrame(flicker);
   for (const e of document.querySelectorAll('input[type=range]')) { const o = e.parentElement.querySelector('output'); if (o) o.value = e.id === 'zoom' ? Number(e.value).toFixed(1) + '×' : Math.round(e.value * 100) + '%'; }
-  $('note').textContent = `${name === 'example' ? 'An example. Choose a photo to see yours.' : name} 48 × ${pic.lines} pixels.`;
+  $('note').textContent = `${p.example ? 'An example. Add a photo to see yours.' : p.name + '.'} ${p.pic.wide} × ${p.pic.lines} pixels.`;
 }
-const redraw = () => { due ||= requestAnimationFrame(draw); };
+let ticking = false;
+function flicker(t) {
+  if (!halves || ticking) return;
+  ticking = true;
+  const g = $('tv').getContext('2d'), step = (t) => {
+    if (!halves) { ticking = false; return; }
+    g.putImageData(halves[Math.floor((t * 60) / 1000) & 1], 0, 0); requestAnimationFrame(step);
+  };
+  step(t);
+}
 
-async function open(file) {
-  if (!file) return;
-  try {
-    const bitmap = await createImageBitmap(file), k = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
-    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bitmap.width * k)); c.height = Math.max(1, Math.round(bitmap.height * k));
-    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bitmap, 0, 0, c.width, c.height);
-    photo = g.getImageData(0, 0, c.width, c.height); name = file.name.replace(/\.[^.]*$/, '') || 'picture';
-    $('which').textContent = file.name; $('zoom').value = 1; $('x').value = $('y').value = 0.5; say(''); redraw();
-  } catch { say(`This browser could not read ${file.name} as a picture. A JPG or PNG should work.`, true); }
+// --- the list ---
+function arrange() {
+  $('strip').replaceChildren(...list.map((p, i) => {
+    const b = document.createElement('button'), c = document.createElement('canvas'); c.width = 160; c.height = LINES;
+    b.type = 'button'; b.append(c); b.setAttribute('aria-label', `${i + 1}: ${p.name}`); b.setAttribute('aria-pressed', i === now);
+    b.onclick = () => { now = i; arrange(); $('strip').children[i].focus(); }; paint(c, make(p)); return b;
+  }));
+  $('strip').hidden = $('earlier').parentElement.hidden = list.length < 2;
+  $('all').disabled = $('seconds').disabled = list.length < 2;
+  $('earlier').disabled = now === 0; $('later').disabled = now === list.length - 1;
+  $('size').textContent = list.length === 1 ? 'One picture, a 4K cartridge. Add more photos and it becomes a slideshow.' : `${list.length} pictures, a ${sizeFor(list.length).banks * 4}K cartridge.`;
+  write(list[now].look); show();
+}
+function redraw() { due ||= requestAnimationFrame(() => { due = 0; if (list[now].pic) return; show(); }); }
+function changed() { const p = list[now]; p.look = read(); p.pic = null; redraw(); }
+
+async function open(files) {
+  const bad = []; let left = 0; say(files.length > 1 ? 'Reading the photos…' : '');
+  for (const file of files) {
+    if (list.filter((p) => !p.example).length >= MOST) { left++; continue; }
+    try {
+      const bitmap = await createImageBitmap(file), k = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bitmap.width * k)); c.height = Math.max(1, Math.round(bitmap.height * k));
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(bitmap, 0, 0, c.width, c.height); bitmap.close();
+      const look = { ...read(), zoom: 1, x: 0.5, y: 0.5 };   // a new photo starts with the look you are using
+      if (list[0].example) list = [];
+      list.push({ name: file.name.replace(/\.[^.]*$/, '') || 'picture', photo: g.getImageData(0, 0, c.width, c.height), look });
+      now = list.length - 1;
+    } catch { bad.push(file.name); }
+  }
+  arrange();
+  say([bad.length ? `This browser could not read ${bad.join(', ')} as a picture. A JPG or PNG should work.` : '', left ? `A cartridge holds ${MOST} pictures, so ${left} ${left === 1 ? 'was' : 'were'} left out.` : ''].join(' ').trim(), true);
 }
 
 function save(blob, as) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = as; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000); say(`Saved ${as}`);
 }
+const flush = () => { if (!list[now].pic) show(); };
 
-for (const k of KEYS) $(k).addEventListener('input', redraw);
-$('file').addEventListener('change', (e) => { open(e.target.files[0]); e.target.value = ''; });
+for (const k of KEYS) $(k).addEventListener('input', changed);
+$('flick').addEventListener('input', show);
+$('file').addEventListener('change', (e) => { const f = [...e.target.files]; e.target.value = ''; open(f); });
 addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over'); });
 addEventListener('dragleave', () => $('drop').classList.remove('over'));
-addEventListener('drop', (e) => { e.preventDefault(); $('drop').classList.remove('over'); open(e.dataTransfer.files[0]); });
-$('save').addEventListener('click', () => { draw(); save(new Blob([buildCart(pic)], { type: 'application/octet-stream' }), name + '.bin'); });
-$('png').addEventListener('click', () => {
-  draw();
+addEventListener('drop', (e) => { e.preventDefault(); $('drop').classList.remove('over'); if (e.dataTransfer.files.length) open([...e.dataTransfer.files]); });
+const move = (by) => { [list[now], list[now + by]] = [list[now + by], list[now]]; now += by; arrange(); };
+$('earlier').onclick = () => move(-1);
+$('later').onclick = () => move(1);
+$('remove').onclick = () => { list.splice(now, 1); now = Math.min(now, list.length - 1); arrange(); };
+$('all').onclick = () => { const { zoom, x, y, ...look } = read(); for (const p of list) { p.look = { ...p.look, ...look }; p.pic = null; } arrange(); say('Every picture now has this look. Each keeps its own zoom and position.'); };
+$('reset').onclick = () => { list[now].look = { ...DEFAULTS }; list[now].pic = null; arrange(); say(''); };
+$('save').onclick = () => { flush(); save(new Blob([buildCart(list.map(make), Number($('seconds').value))], { type: 'application/octet-stream' }), (list.length > 1 ? 'pictures' : list[0].name) + '.bin'); };
+$('png').onclick = () => {
+  flush();
   // 160 x 192 stretched to the shape a television gives it
-  const c = document.createElement('canvas'); c.width = 1097; c.height = 768;
-  const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage($('tv'), 0, 0, c.width, c.height);
-  c.toBlob((b) => save(b, name + '-atari.png'));
-});
-$('reset').addEventListener('click', () => { for (const k of KEYS) { const e = $(k); if (e.type === 'checkbox') e.checked = DEFAULTS[k]; else e.value = DEFAULTS[k]; } say(''); redraw(); });
-draw();
+  const from = document.createElement('canvas'), c = document.createElement('canvas'); from.width = 160; from.height = LINES; paint(from, list[now].pic); c.width = 1097; c.height = 768;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(from, 0, 0, c.width, c.height);
+  c.toBlob((b) => save(b, list[now].name + '-atari.png'));
+};
+arrange();

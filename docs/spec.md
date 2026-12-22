@@ -11,9 +11,10 @@ Everything happens in the browser. The page is one file and sends nothing.
 | Stage | What | State |
 | --- | --- | --- |
 | 1 | One photo to a 48-wide, steady, two-colours-a-line cartridge, from a web page | Built |
-| 2 | Picture frame: several photos on one cartridge, changing on a timer or with the joystick | Next |
+| 2 | Picture frame: several photos on one cartridge, changing on a timer or with the joystick | Built |
 | 3 | Game kit: a picture as assembly files that a game can call for a title or cutaway screen | Proposed |
-| 4 | 96-wide pictures, which flicker | Proposed |
+| 4 | 96-wide pictures, which flicker, and 40-wide full-screen ones | Built |
+| 5 | A title screen, options on the cartridge, and playing it in the page | Next |
 
 ## Stage 1: one picture
 
@@ -42,10 +43,10 @@ The pair is chosen mostly from the photo, with a quarter of the error passed dow
 
 ## Stage 2: the picture frame
 
-- Drop in several photos, put them in order, set each one's crop and look.
-- Each stays for a chosen time. Left and right change the picture, and the button holds it.
-- Bank-switched: F8, F6 or F4, the smallest that fits. With one 2K half-bank for each picture, a 32K cartridge should hold about 14. That is an estimate until it is built.
-- A short black or a fade between pictures.
+- Up to 16 photos, each with its own type, crop and look. One 4K bank for each: F8, F6, F4 or EF, the smallest that fits.
+- Each stays for a chosen time, or until the joystick moves. Left and right change the picture, and the button holds it.
+- Every bank holds a whole program: a shared part at the same addresses in all of them ([`src/common.asm`](../src/common.asm)), and the display program for its picture's type. The shared part can switch banks and carry on.
+- Emulators and flash cartridges guess a file's type from its bytes. A picture can hold misleading ones, so [`src/core/settle.js`](../src/core/settle.js) finds and breaks them up. It uses the bit of a colour that the console ignores where it can, and otherwise changes one dot.
 
 ## Stage 3: the game kit
 
@@ -56,10 +57,11 @@ The pair is chosen mostly from the photo, with a quarter of the error passed dow
 - Proved by putting a picture screen in a copy of one of our own games.
 - Later: batari Basic, and links to Title Cart and Cartwright.
 
-## Stage 4: 96 wide
+## Stage 4: wider pictures
 
-- 60% of the screen's width, with half the columns drawn on each frame, so it flickers at 30 times a second. The page would say so and show it.
-- The Atari 2600 Image Optimizer has a mode like this, and a model has read how it does it. Ours is to be written from this description and the hardware documents, in a session that has not read that source.
+- **Detailed**, 96 wide: 60% of the screen's width. Each frame draws every other 8-pixel column, so it flickers at 30 times a second, and a dot looks like a half-and-half blend of its colour and the line's other colour. The converter works with the blends. The page shows the blend, and the flicker only if asked.
+- **Full screen**, 40 wide: the playfield, written twice a line. Blocks are four times as wide as a sprite's pixels.
+- The Atari 2600 Image Optimizer has a 96-wide mode, and a model had read how it works. So [`src/wide.asm`](../src/wide.asm) was written by a separate session from a description of the picture and the hardware documents.
 
 ## Not planned
 
