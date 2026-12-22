@@ -6,6 +6,8 @@ import { KERNELS } from './kernels.js';
 import { PACK } from './pack.js';
 import { settle } from './settle.js';
 
+// A picture may also have a mount: the number of the colour at its sides. A Full screen one has no sides.
+
 export const LINES = 192;
 // wide: pixels across. dot: how many of the screen's 160 positions one covers. left: where the
 // picture starts. duty: how much of the time the ink is lit; the rest of the time it is paper.
@@ -24,7 +26,7 @@ function bankOf(pic) {
   const { at, code } = KERNELS[pic.kind], rom = Uint8Array.from(atob(code), (c) => c.charCodeAt(0));
   PACK[pic.kind](rom, at, pic);
   settle(rom, at, pic.kind === 'steady' ? 96 : 192);
-  return { rom, at };
+  return { rom, at, mount: pic.mount ?? 0 };
 }
 
 // How many banks a show needs, or more than MOST if it does not fit.
@@ -47,6 +49,7 @@ export function buildCart(pics, { title, mono, other, otherMono, seconds = 0, tv
     const put = (a, ...v) => out.set(v, b * 4096 + a);
     put(at.Switch + 1, hot & 255, hot >> 8);
     put(at.TopWait + 1, TVS[tv].top); put(at.EndWait + 1, TVS[tv].under); put(at.Press + 1, 2 * TVS[tv].frames);
+    put(at.Mount, made[b % made.length].mount);
     put(at.Count, pics.length);
     put(at.Time, time & 255, time >> 8);
     put(at.First, title ? 1 : 0); put(at.Monos, mono ? 1 : 0); put(at.Others, other ? 1 : 0);
@@ -71,13 +74,14 @@ export const blend = (paper, ink, duty) => paper.map((p, c) => 255 * ENCODE(LINE
 // blends it, or 0 or 1 for one of a flickering picture's two frames: which 8-pixel columns
 // show their ink, even or odd.
 export function screen(pic, half = null) {
+  const side = PALETTES[pic.tv ?? 'ntsc'][(pic.mount ?? 0) >> 1];
   const { left, dot, duty } = KINDS[pic.kind], colours = PALETTES[pic.tv ?? 'ntsc'], out = new Uint8ClampedArray(160 * LINES * 4);
   for (let y = 0; y < LINES; y++) {
     const paper = colours[pic.paper[y] >> 1], ink = colours[pic.ink[y] >> 1], mixed = duty < 1 && half === null ? blend(paper, ink, duty) : ink;
     for (let x = 0; x < 160; x++) {
       const px = Math.floor((x - left) / dot), on = x >= left && px < pic.wide;
       const lit = on && pic.bits[y * pic.wide + px] && (duty === 1 || half === null || ((px >> 3) & 1) === half);
-      out.set([...(on ? (lit ? mixed : paper) : colours[0]), 255], (y * 160 + x) * 4);
+      out.set([...(on ? (lit ? mixed : paper) : side), 255], (y * 160 + x) * 4);
     }
   }
   return out;

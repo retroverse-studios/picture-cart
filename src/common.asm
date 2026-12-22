@@ -58,14 +58,19 @@ Frame
         lda #0
         sta WSYNC
         sta VSYNC
-TopWait lda #43         ; NTSC. The page writes in PAL's longer waits: 25 more lines at the
-        sta TIM64T      ; top and 25 at the bottom make 312
+TopWait lda #43         ; NTSC. The page writes in PAL's longer waits: 26 more lines at the
+        sta TIM64T      ; top and 24 at the bottom make 312
         inc frame
         jsr Choose
         jsr Setup
 .above  lda INTIM
         bne .above
+        lda Mount       ; the colour at the sides of the picture. Setup made it black
+        sta COLUPF
+        sta COLUBK      ; and across the blank line above the picture
         jsr Picture
+        lda #0          ; still at the left of the line after the picture
+        sta COLUPF
         sta WSYNC       ; the kinds come back at different points in the line. Start level
         lda #2
         sta VBLANK
@@ -243,6 +248,7 @@ Time    .word 0         ; how many frames each one stays; 0 for no timer
 First   .byte 0         ; 1 if the first bank is a title
 Monos   .byte 0         ; 1 if every picture has a black and white version
 Others  .byte 0         ; 1 if every picture has another version
+Mount   .byte 0         ; the colour beside the picture
 Sign    ds 3, 0         ; marks a 64K cartridge as one. Never run
 
         ORG $FFFA

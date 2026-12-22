@@ -30,9 +30,9 @@ export async function play(rom, count, each, before, tv = 'ntsc') {
 }
 
 // How many of the screen's 160 x 192 pixels differ from the ones wanted. The picture has to
-// start on the first line the beam is on. On a PAL screen the emulator begins 14 lines higher,
-// and 16 once it has seen 50 frames; the VSYNCs stay 312 lines apart throughout.
+// start on the first line the beam is on. On a PAL screen the emulator begins 14 or 15 lines
+// higher, and two more once it has seen 50 frames; the VSYNCs stay 312 lines apart throughout.
 export function differences(seen, want) {
   const count = (from) => { let wrong = 0; for (let i = 0; i < 160 * 192; i++) { const p = seen.pixels[from + i]; if ((p & 255) !== want[i * 4] || ((p >> 8) & 255) !== want[i * 4 + 1] || ((p >> 16) & 255) !== want[i * 4 + 2]) wrong++; } return wrong; };
-  return { wrong: seen.tv === 'pal' ? Math.min(count(160 * 14), count(160 * 16)) : count(0) };
+  return { wrong: seen.tv === 'pal' ? Math.min(...[14, 15, 16, 17].map((n) => count(160 * n))) : count(0) };
 }

@@ -57,6 +57,7 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(26px,4vw,60px)}
 .foot{background:var(--ink);color:#d9ebe8;font-size:15px}.foot a{color:var(--top)}.foot p{max-width:84ch}.foot pre{white-space:pre-wrap;font-size:13px;max-height:300px;overflow:auto}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
 @media(max-width:880px){.two,.cols{grid-template-columns:minmax(0,1fr)}.set{position:static}}
+#slots{display:grid;grid-template-columns:repeat(auto-fill,72px);gap:8px;margin-top:12px}#slots button{padding:3px;min-height:0;border-color:var(--line);border-radius:10px}#slots button[aria-pressed=true]{border-color:var(--link);box-shadow:0 0 0 2px var(--link)}#slots canvas{display:block;width:100%;border-radius:6px}#capnote:empty{display:none}#capnote{margin:6px 0 0}
 #strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}#strip button{padding:3px;border-color:transparent;background:#000;border-radius:8px}#strip button[aria-pressed=true]{border-color:var(--top)}#strip canvas{border-radius:4px}
 .knobs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.knobs button{border-color:#7fa19d;color:#fff;font-size:14px;padding:0 14px}.set :focus-visible{outline-color:var(--top)}button:disabled{opacity:.4;cursor:default}
 .small{margin-top:10px}.small button{min-height:44px;font-size:15px}[hidden]{display:none!important}
@@ -71,27 +72,38 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <body>
 <header class="band top"><div class="in">
 <h1>Picture Cart</h1>
-<p class="lede">Turn your photos into a cartridge file for the Atari 2600. Put one on it, or up to 16 that change by themselves or with the joystick.</p>
+<p class="lede">Turn your photos into a cartridge file for the Atari 2600. Put one on it, or fill an album: up to 16 pages with layouts, frames, captions and message cards.</p>
 <div class="two">
 <div class="set"><div id="view"><canvas id="tv" width="160" height="192" role="img" aria-label="Your picture as the Atari 2600 would show it" aria-busy="true"></canvas>
 <div id="area"><canvas id="photo" width="1" height="1" aria-hidden="true"></canvas><div id="bar"></div><div id="split" role="slider" tabindex="0" aria-label="Compare with the photo" aria-valuemin="0" aria-valuemax="100"></div></div></div>
 <div id="playing" hidden><div id="tube" tabindex="0" role="group" aria-label="The television. It takes the arrow keys and Space."><canvas id="live"></canvas></div><p>Use these buttons, or click the screen and use the arrow keys and Space.</p>
 <div class="pad" role="group" aria-label="Joystick"><button type="button" data-key="37" aria-label="Joystick left">◀</button><button type="button" data-key="38" aria-label="Joystick up">▲</button><button type="button" data-key="40" aria-label="Joystick down">▼</button><button type="button" data-key="39" aria-label="Joystick right">▶</button><button type="button" data-key="32" class="fire">FIRE</button></div>
 <div class="knobs"><button type="button" id="kreset">RESET</button><button type="button" id="ktv" aria-pressed="false">TV TYPE: colour</button><button type="button" id="kleft" aria-pressed="false">LEFT DIFFICULTY: B</button><button type="button" id="koff" class="lit">Back to editing</button></div></div>
-<div id="editing"><p id="note"></p><label class="check" id="flickbox"><input type="checkbox" id="flick"> <span id="flicks">Show the flicker (flashing)</span></label><div id="strip" role="group" aria-label="Pictures on the cartridge"></div><div class="knobs"><button type="button" id="earlier">Move earlier</button><button type="button" id="later">Move later</button><button type="button" id="remove">Remove</button></div></div></div>
+<div id="editing"><p id="note"></p><label class="check" id="flickbox"><input type="checkbox" id="flick"> <span id="flicks">Show the flicker (flashing)</span></label><div id="strip" role="group" aria-label="Pages on the cartridge"></div><div class="knobs"><button type="button" id="earlier">Move earlier</button><button type="button" id="later">Move later</button><button type="button" id="remove">Remove</button></div></div></div>
 <main class="panel" id="panel">
-<h3>1. Your photos</h3>
+<h3>1. Your pages</h3>
 <div class="drop" id="drop"><p id="which">Drop photos here, any size, or a project you saved. They stay on this computer: there is no upload.</p><input type="file" id="file" accept="image/*,.picturecart" multiple><label class="btn" for="file">Add photos</label></div>
+<div class="do small"><button type="button" id="addcard">Add a message card</button></div>
 
 <div id="look">
-<h3>2. How it looks</h3>
-<div class="row">
+<h3>2. This page</h3>
+<label><span>Layout</span><select id="layout"><option value="one">One photo</option><option value="stack2">Two, one above the other</option><option value="stack3">Three in a stack</option><option value="comic">Comic: two above, one below</option><option value="comic2">Comic: one above, two below</option><option value="side">One tall, two beside it</option><option value="pair">Two side by side</option><option value="grid">Four</option></select></label>
+<div hidden><div id="slots" role="group" aria-label="Spaces for photos"></div>
+<div class="do small"><button type="button" id="fill">Add a photo here</button><button type="button" id="borrow">Use the next page's photo</button><input type="file" id="cellfile" accept="image/*" multiple tabindex="-1" aria-label="Photos for this layout"></div>
+<p class="hint">Photos in a stack keep their own colours. Two side by side share two colours on each line, so choose ones that are alike, or one colour under Colours.</p></div>
+<div class="row" style="margin-top:12px">
 <label><span>Picture type</span><select id="kind"><option value="wide">Detailed (flickers)</option><option value="steady">Steady</option><option value="full">Full screen</option></select></label>
 <label><span>Fit</span><select id="shape"><option value="fill">Fill and crop</option><option value="stretch">Stretch to fill</option><option value="photo">The photo's shape</option><option value="square">Square</option></select></label>
 <label><span>Colours</span><select id="colours"></select></label>
 <label><span>Height</span><select id="tall"><option value="192">Whole screen</option><option value="128">Two thirds</option><option value="96">Half</option><option value="64">One third</option></select></label>
 <label for="zoom"><span>Zoom <output aria-hidden="true"></output></span><input type="range" id="zoom" min="1" max="6" step="0.05" value="1"></label>
 </div>
+<div class="row" style="margin-top:12px">
+<label><span>Frame</span><select id="mount"><option value="none">None</option><option value="thin">Thin</option><option value="wide">Wide</option></select></label>
+<label><span>Frame colour</span><select id="mountColour"></select></label>
+</div>
+<label style="display:block;margin-top:12px"><span>Caption</span><input type="text" id="caption" maxlength="40" placeholder="SUMMER 1998" autocomplete="off" spellcheck="false"></label>
+<p class="hint bad" id="capnote" role="status"></p>
 <details class="fold"><summary>Fine-tune it</summary>
 <div class="row">
 <label for="brightness"><span>Brightness <output aria-hidden="true"></output></span><input type="range" id="brightness" min="-1" max="1" step="0.02" value="0"></label>
@@ -105,12 +117,22 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 </div>
 <label class="check"><input type="checkbox" id="levels" checked> Use the full range from dark to light</label>
 </details>
-<div class="do small"><button type="button" id="reset">Reset this picture</button><button type="button" id="all">Use this look for every picture</button></div>
+<div class="do small"><button type="button" id="reset">Reset this page</button><button type="button" id="all">Use this look for every page</button></div>
 </div>
+<div id="cardlook" hidden>
+<h3>2. This message card</h3>
+<div class="row">
+<label><span>First line</span><input type="text" id="c1" maxlength="10" autocomplete="off" spellcheck="false"></label>
+<label><span>Second line</span><input type="text" id="c2" maxlength="10" autocomplete="off" spellcheck="false"></label>
+<label><span>Smaller line</span><input type="text" id="c3" maxlength="10" autocomplete="off" spellcheck="false"></label>
+<label><span>Another</span><input type="text" id="c4" maxlength="10" autocomplete="off" spellcheck="false"></label>
+<label><span>Colours</span><select id="clook"></select></label>
+<label class="check"><input type="checkbox" id="cbehind"> Colours behind black letters</label>
+</div></div>
 
 <h3>3. The cartridge</h3>
 <div class="row"><label><span>Made for</span><select id="system"><option value="ntsc">NTSC (America)</option><option value="pal">PAL (Australia)</option></select></label>
-<label><span>Change the picture</span><select id="seconds"><option value="3">Every 3 seconds</option><option value="5" selected>Every 5 seconds</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="0">Only with the joystick</option></select></label></div>
+<label><span>Change the page</span><select id="seconds"><option value="3">Every 3 seconds</option><option value="5" selected>Every 5 seconds</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="0">Only with the joystick</option></select></label></div>
 <label class="check"><input type="checkbox" id="titled"> Start with a title</label>
 <div class="row" id="titlebox" hidden>
 <label><span>First line</span><input type="text" id="t1" maxlength="10" value="MY" autocomplete="off" spellcheck="false"></label>
@@ -123,7 +145,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <details class="fold"><summary>Options on the console's switches</summary>
 <div class="row"><label class="check"><input type="checkbox" id="mono"> Black and white option</label>
 <label><span>Second option</span><select id="other"><option value="">None</option><option value="lines">Scanlines</option><option value="steady">Steady, without the flicker</option></select></label></div>
-<p class="hint">Each option adds another copy of every picture. On the cartridge, joystick up or the TV TYPE switch changes to black and white. Joystick down or the left difficulty switch turns the second option on.</p></details>
+<p class="hint">Each option adds another copy of every page. On the cartridge, joystick up or the TV TYPE switch changes to black and white. Joystick down or the left difficulty switch turns the second option on.</p></details>
 <p id="size"></p>
 <div class="do"><button type="button" class="go" id="play">Play it here</button><button type="button" class="go" id="save">Save the cartridge</button></div>
 <div class="do small"><button type="button" id="project">Save to finish later</button><button type="button" id="png">Save this preview</button></div>
@@ -148,10 +170,13 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <p>All three have up to 192 lines, and two colours of their own on every line.</p>
 <h2>Getting a good picture</h2>
 <p>Pick a photo with one clear subject and zoom in on it. Drag the preview to move the photo. A line that crosses three strong colours has to give one up, so a plain background helps. On black, a subject that fills most of the width keeps more of its colours, and Steady shows it at full brightness.</p>
+<h2>Making an album</h2>
+<p>Each photo you add becomes a page. Choose a layout to put up to four on one page. A layout takes one of the 16 places however many photos it holds, so it is the way to fit more in.</p>
+<p>A frame goes all round a Detailed or Steady picture and costs it nothing: the console has a colour to spare for the sides. A Full screen picture has no sides, so its frame is above and below. Captions go under the picture, in up to three short lines. A message card is a page of words, for "THEN CAME SAM" between two photos, or "HAPPY 21ST" at the end.</p>
 <h2>Finishing it later</h2>
 <p>Save to finish later gives you a <code>.picturecart</code> file with your photos and every setting in it. Add it here again to go on. The photos inside are at most 1024 pixels across, and anyone you give the file to can see them.</p>
 <h2>A picture in your own game</h2>
-<p>Paste the file at the end of your batari Basic program, and add the <code>gosub</code> line it shows you where the picture should appear. In assembly, include it and call it with <code>jsr</code>. A whole-screen picture takes up to 2.4K of the cartridge, and a half-height one about half that. Set the height under How it looks, and choose PAL if your game is for PAL. Steady and Full screen pictures can do this. A Detailed one is saved as Steady, because it would need 4K to itself.</p></div>
+<p>Paste the file at the end of your batari Basic program, and add the <code>gosub</code> line it shows you where the picture should appear. In assembly, include it and call it with <code>jsr</code>. A whole-screen picture takes up to 2.4K of the cartridge, and a half-height one about half that. Set the height under This page, and choose PAL if your game is for PAL. Steady and Full screen pictures can do this. A Detailed one is saved as Steady, because it would need 4K to itself. Frames are left out, and captions stay.</p></div>
 <div><h2>Playing the cartridge</h2>
 <table><tr><td>On the title</td><td>The button or RESET starts</td></tr><tr><td>Left, right</td><td>The picture before or after</td></tr><tr><td>Button</td><td>Hold this picture, and press again to let it go</td></tr><tr><td>Up, or TV TYPE</td><td>Black and white, or colour</td></tr><tr><td>Down, or left difficulty</td><td>The second option on or off</td></tr><tr><td>RESET, SELECT, or the button for two seconds</td><td>Back to the title, or to the first picture</td></tr></table>
 <p>You get a <code>.bin</code> file, 4K for each picture, title and extra version, up to 64K. Open it in <a href="https://stella-emu.github.io/">Stella</a>, where the arrow keys and Space are the joystick and F2 is RESET (Fn and F2 on a Mac laptop), or copy it to a flash cartridge such as a Harmony.</p>

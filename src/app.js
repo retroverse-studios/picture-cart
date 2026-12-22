@@ -1,6 +1,7 @@
-// The page: a list of pictures, each with its own settings, the preview, and the files it saves.
+// The web page: a list of the album's pages, each a layout of photos or a message card, the
+// preview, and the files it saves.
 import { banksFor, buildCart, scanlines, screen, sizeFor, KINDS, LINES, MOST } from './core/cart.js';
-import { DEFAULTS, frame } from './core/convert.js';
+import { cells, greyed, MOUNTS, PAGE, pageFrame, photosIn } from './core/page.js';
 import { example } from './core/example.js';
 import { PALETTE, TVS } from './core/palette.js';
 import { buildKit, KIT_KINDS, kitName, kitSize } from './core/kit.js';
@@ -9,22 +10,34 @@ import { mount } from './player.js';
 import { pool } from './pool.js';
 import { packProject, readProject } from './project.js';
 
-const $ = (id) => document.getElementById(id), KEYS = Object.keys(DEFAULTS).filter((k) => k !== 'tv');
+const $ = (id) => document.getElementById(id), KEYS = Object.keys(PAGE).filter((k) => k !== 'tv'), PLACE = ['zoom', 'x', 'y'];
 const CART = ['system', 'seconds', 'titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints', 'mono', 'other'];   // the settings of the whole cartridge
+const CARD = ['c1', 'c2', 'c3', 'c4', 'clook', 'cbehind'];   // those of a message card
 const convert = pool($('converter').textContent);
 const canvasOf = (photo) => { const c = document.createElement('canvas'); c.width = photo.width; c.height = photo.height; c.getContext('2d').putImageData(new ImageData(photo.data, photo.width), 0, 0); return c; };
-const picture = (name, photo, look, canvas = canvasOf(photo)) => ({ name, photo, look, canvas, made: {}, pic: null, busy: null });
+const place = ({ zoom, x, y } = { zoom: 1, x: 0.5, y: 0.5 }) => ({ zoom, x, y });
+const newPhoto = (name, canvas, at) => ({ name, canvas, ...place(at) });
+// photos: one for each cell of the layout, or more, if it had more before. chosen: the one being placed.
+const newPage = (photos, look) => ({ photos, look: { ...look }, chosen: 0, made: {}, pic: null, busy: null, get name() { return this.photos[0]?.name ?? 'page'; } });
+const newCard = (card) => ({ photos: [], card, look: { ...PAGE }, chosen: 0, made: {}, pic: null, busy: null, get name() { return [this.card.c1, this.card.c2].filter(Boolean).join(' ') || 'message card'; } });
+// The dots of a photo, kept for the few used last: they take as much room as the photo itself
+const recent = new Map();
+function dots(photo) {
+  const { canvas } = photo, d = recent.get(canvas) ?? canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+  recent.delete(canvas); recent.set(canvas, d); if (recent.size > 4) recent.delete(recent.keys().next().value); return d;
+}
 // pic: the picture as last converted, which is behind `look` for a moment after a change.
 // made: a promise for each version of it, for the settings as they are now.
-const EXAMPLE = { ...DEFAULTS, kind: 'steady', dither: 'pattern', colour: 1.5 };   // what suits the example photo
+const EXAMPLE = { ...PAGE, kind: 'steady', dither: 'pattern', colour: 1.5 };   // what suits the example photo
 let onTitle = false;                                       // the title is being shown, not list[now]
-let list = [{ ...picture('example', example(), { ...DEFAULTS }), example: true }], now = 0;
+let list = [Object.assign(newPage([newPhoto('example', canvasOf(example()))], PAGE), { example: true })], now = 0;
 let unsaved = false; const touched = () => { unsaved = !list[0].example; };
 
 const HUES = ['Grey only', 'Yellow only', 'Amber only', 'Orange only', 'Red only', 'Magenta only', 'Purple only', 'Violet only', 'Blue only', 'Sky blue only', 'Teal only', 'Sea green only', 'Green only', 'Lime only', 'Olive only', 'Tan only'];
 $('colours').add(new Option('All of them', 'all'));
 HUES.forEach((h, i) => { const o = new Option(h, i); o.style.background = `rgb(${PALETTE[i * 8 + 5]})`; $('colours').add(o); });
-for (const l of Object.keys(LOOKS)) $('tlook').add(new Option(l, l));
+for (const l of Object.keys(LOOKS)) { $('tlook').add(new Option(l, l)); $('clook').add(new Option(l, l)); }
+for (const m of Object.keys(MOUNTS)) $('mountColour').add(new Option(m, m));
 
 const say = (text, bad) => { $('msg').textContent = text; $('msg').classList.toggle('bad', !!bad); };
 const valueOf = (e) => (e.type === 'checkbox' ? e.checked : e.type === 'range' ? Number(e.value) : e.value), put = (e, v) => { if (e.type === 'checkbox') e.checked = v; else e.value = v; };
@@ -34,11 +47,40 @@ function allowed(from, keys, plain) { const was = read(keys); write({ ...plain, 
 const paint = (canvas, pic, half) => { const g = canvas.getContext('2d'); if (pic) g.putImageData(new ImageData(screen(pic, half), 160, LINES), 0, 0); else { g.fillStyle = '#000'; g.fillRect(0, 0, 160, LINES); } };
 const tv = () => $('system').value, shape = () => (160 * TVS[tv()].pixel) / LINES;
 
+// --- laying out photos ---
+const several = (p) => photosIn(p.look.layout) > 1, flickers = (p) => !p.card && KINDS[p.look.kind].duty < 1;
+// The part of a photo that shows in a space `shape` times as wide as it is tall
+function crop({ canvas: { width, height }, zoom, x, y }, shape, stretch) {
+  let w = width, h = height; if (!stretch) { h = width / shape; if (h > height) { h = height; w = height * shape; } } w /= zoom; h /= zoom;
+  return { x: (width - w) * x, y: (height - h) * y, w, h };
+}
+// How the page lies on the screen: { wide, lines, top }, and at: its cells, each with the part of its photo that shows
+function lie(p, o = { ...p.look, tv: tv() }) {
+  const { kind } = o, { dot } = KINDS[kind], { pixel } = TVS[o.tv];
+  if (!several(p)) { const { canvas, ...at } = p.photos[0], f = pageFrame(canvas.width, canvas.height, { ...o, ...place(at) }); return { ...f, at: [{ x: 0, y: 0, w: f.wide, h: f.lines, part: { x: f.x, y: f.y, w: f.w, h: f.h } }] }; }
+  const f = pageFrame(1, 1, o); return { ...f, at: cells(o.layout, f.wide, f.lines).map((c, i) => ({ ...c, part: p.photos[i] && crop(p.photos[i], (c.w * dot * pixel) / c.h, o.shape === 'stretch') })) };
+}
+// All the photos of a page on one canvas, as wide and tall as they will be
+function sheet(p, o) {
+  const { wide, lines, at } = lie(p, o), c = document.createElement('canvas'), sx = Math.round(576 / wide), sy = 3; c.width = wide * sx; c.height = lines * sy;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.fillStyle = '#444'; g.fillRect(0, 0, c.width, c.height);
+  at.forEach(({ x, y, w, h, part }, i) => {
+    if (!part) return;
+    g.drawImage(p.photos[i].canvas, part.x, part.y, part.w, part.h, x * sx, y * sy, w * sx, h * sy);
+    const gap = Math.min(4, lines - y - h); if (gap > 0) g.drawImage(c, x * sx, (y + h) * sy - 1, w * sx, 1, x * sx, (y + h) * sy, w * sx, gap * sy);   // the gap below gets the photo's last row, so that it does not count as a dark place in the picture
+  });
+  return c;
+}
+
 // --- converting, in the background ---
-// A version of a picture for the cartridge: plain, mono, steady (without the flicker) or lines
+const cardPicture = ({ c1, c2, c3, c4, clook, cbehind }) => titlePicture({ tv: tv(), lines: [c1, c2], small: [c3, c4], look: clook, behind: cbehind });
+// A version of a page for the cartridge: plain, mono, steady (without the flicker) or lines. Or
+// kit, for somebody's own game: with no mount, which would need the cartridge's own program.
 function version(p, name = 'plain') {
-  const turn = (extra) => convert(p.photo, { ...p.look, tv: tv(), ...extra }), wide = p.look.kind === 'wide', dark = (of) => version(p, of).then(scanlines);
-  return (p.made[name] ??= { plain: () => turn({}), mono: () => turn({ colours: 0 }), steady: () => (wide ? turn({ kind: 'steady' }) : version(p)), steadyMono: () => (wide ? turn({ kind: 'steady', colours: 0 }) : version(p, 'mono')),
+  const dark = (of) => version(p, of).then(scanlines), wide = p.look.kind === 'wide';
+  if (p.card) return (p.made[name] ??= /Lines$|^lines/.test(name) ? dark(/Mono/.test(name) ? 'mono' : 'plain') : Promise.resolve(/ono$/.test(name) ? greyed(cardPicture(p.card)) : cardPicture(p.card)));
+  const turn = (extra, mono) => { const o = { ...p.look, tv: tv(), ...extra }; if (!several(p)) return convert(dots(p.photos[0]), { ...o, ...place(p.photos[0]) }, mono); const c = sheet(p, o); return convert(c.getContext('2d').getImageData(0, 0, c.width, c.height), o, mono); };
+  return (p.made[name] ??= { plain: () => turn({}), mono: () => turn({}, true), steady: () => (wide ? turn({ kind: 'steady' }) : version(p)), steadyMono: () => (wide ? turn({ kind: 'steady' }, true) : version(p, 'mono')), kit: () => turn({ mount: 'none', ...(wide && { kind: 'steady' }) }),
     lines: () => dark('plain'), linesMono: () => dark('mono'), steadyLines: () => dark('steady'), steadyLinesMono: () => dark('steadyMono') }[name]());
 }
 // Brings p.pic up to date. While it works, more changes only mean one more go at the end.
@@ -72,25 +114,29 @@ let halves = null;                                         // a flickering pictu
 function show() {
   const p = list[now], seen = onTitle ? theTitle() : p.pic, own = !onTitle && !p.example;
   if (seen) $('kitsize').textContent = `This one takes up to ${kitSize(seen, $('language').value === 'basic', KIT_KINDS.includes(seen.kind) ? seen.kind : 'steady').toLocaleString('en')} bytes of the cartridge. A shorter picture takes less.`;
-  $('look').hidden = $('area').hidden = onTitle; $('remove').disabled = onTitle;
+  $('look').hidden = $('area').hidden = onTitle || !!p.card; $('cardlook').hidden = onTitle || !p.card; $('remove').disabled = onTitle;
   document.documentElement.style.setProperty('--shape', shape());
   paint($('tv'), seen); paint($('small'), seen); $('flicks').textContent = `Show the flicker (flashing, ${TVS[tv()].frames / 2} times a second)`;
-  if (onTitle) { halves = null; $('flickbox').hidden = true; paint($('strip').children[0].firstChild, seen); $('note').textContent = $('smallnote').textContent = 'The title.'; $('tv').style.cursor = $('tv').style.touchAction = ''; return; }
-  const flickers = KINDS[p.look.kind].duty < 1, f = frame(p.photo.width, p.photo.height, { ...p.look, tv: tv() });
-  $('flickbox').hidden = !flickers;
-  halves = seen && flickers && $('flick').checked ? [0, 1].map((h) => new ImageData(screen(seen, h), 160, LINES)) : null;
+  if (onTitle || p.card) { halves = null; $('flickbox').hidden = true; if (onTitle) paint($('strip').children[0].firstChild, seen); $('note').textContent = $('smallnote').textContent = onTitle ? 'The title.' : 'A message card.'; $('tv').style.cursor = $('tv').style.touchAction = ''; return; }
+  const f = lie(p), one = f.at[p.chosen], photo = p.photos[p.chosen];
+  $('flickbox').hidden = !flickers(p);
+  halves = seen && flickers(p) && $('flick').checked ? [0, 1].map((h) => new ImageData(screen(seen, h), 160, LINES)) : null;
   if (halves) requestAnimationFrame(flicker);
   for (const e of document.querySelectorAll('input[type=range]')) { const o = e.parentElement.querySelector('output'), v = e.id === 'zoom' ? Number(e.value).toFixed(1) + '×' : Math.round(e.value * 100) + '%'; if (o) o.value = v; e.setAttribute('aria-valuetext', v); }
   // The part of the photo in use, lying over what the console makes of it
-  const { left, dot } = KINDS[p.look.kind], area = $('area').style, top = (LINES - f.lines) / 2;
-  area.left = `${left / 1.6}%`; area.width = `${(f.wide * dot) / 1.6}%`; area.top = `${(top / LINES) * 100}%`; area.height = `${(f.lines / LINES) * 100}%`;
-  const c = $('photo'), k = Math.min(1, 800 / f.h, 1100 / f.w); c.width = Math.max(1, Math.round(f.w * k)); c.height = Math.max(1, Math.round(f.h * k));
-  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(p.canvas, f.x, f.y, f.w, f.h, 0, 0, c.width, c.height);
-  const free = [p.photo.width - f.w > 1, p.photo.height - f.h > 1];
+  const { left, dot } = KINDS[p.look.kind], area = $('area').style;
+  area.left = `${left / 1.6}%`; area.width = `${(f.wide * dot) / 1.6}%`; area.top = `${(f.top / LINES) * 100}%`; area.height = `${(f.lines / LINES) * 100}%`;
+  const c = $('photo'), g = c.getContext('2d');
+  if (several(p)) { const all = sheet(p, { ...p.look, tv: tv() }); c.width = all.width; c.height = all.height; g.drawImage(all, 0, 0); }
+  else { const { part } = one, k = Math.min(1, 800 / part.h, 1100 / part.w); c.width = Math.max(1, Math.round(part.w * k)); c.height = Math.max(1, Math.round(part.h * k)); g.imageSmoothingQuality = 'high'; g.drawImage(photo.canvas, part.x, part.y, part.w, part.h, 0, 0, c.width, c.height); }
+  const free = one.part ? [photo.canvas.width - one.part.w > 1, photo.canvas.height - one.part.h > 1] : [false, false];
   $('tv').style.cursor = free[0] || free[1] ? 'grab' : ''; $('tv').style.touchAction = free[1] ? 'none' : free[0] ? 'pan-y' : '';
-  $('x').disabled = !free[0]; $('y').disabled = !free[1];
-  $('note').textContent = `${own ? p.name + '.' : 'An example: Earthrise, by NASA. Slide the handle to compare it with the photo.'} ${f.wide} × ${f.lines} pixels.${own && (free[0] || free[1]) ? ' Drag the picture to move the photo.' : ''}`;
+  $('zoom').disabled = !photo; $('x').disabled = !free[0]; $('y').disabled = !free[1];
+  const bad = wrongLetter(p.look.caption); $('capnote').textContent = bad ? `The caption can't draw ${bad}, so it is left out.` : '';
+  $('mountColour').disabled = p.look.mount === 'none';
+  $('note').textContent = `${own ? (several(p) ? 'A page of ' + photosIn(p.look.layout) + '.' : p.name + '.') : 'An example: Earthrise, by NASA. Slide the handle to compare it with the photo.'} ${f.wide} × ${f.lines} pixels.${own && (free[0] || free[1]) ? ' Drag a photo to move it.' : ''}`;
   $('smallnote').textContent = own ? p.name : 'An example';
+  slots(p);
 }
 let ticking = false;
 function flicker(t) {
@@ -112,15 +158,35 @@ function compare(to) { split = Math.max(0, Math.min(1, to)); const n = Math.roun
   s.addEventListener('pointermove', (e) => { if (grip === null) return; const r = across(); compare((e.clientX - grip - r.left) / r.width); });
   for (const t of ['pointerup', 'pointercancel']) s.addEventListener(t, () => { grip = null; });
   s.addEventListener('keydown', (e) => { const to = { ArrowLeft: split - 0.05, ArrowDown: split - 0.05, ArrowRight: split + 0.05, ArrowUp: split + 0.05, Home: 0, End: 1 }[e.key]; if (to === undefined) return; e.preventDefault(); compare(to); }); }
+// The spaces of a layout, to choose one and fill it
+function slots(p) {
+  const n = photosIn(p.look.layout), box = $('slots'); box.parentElement.hidden = n < 2; if (n < 2) return;
+  while (box.children.length > n) box.lastChild.remove();
+  while (box.children.length < n) { const i = box.children.length, b = document.createElement('button'), c = document.createElement('canvas'); b.type = 'button'; c.width = c.height = 96; b.append(c); b.onclick = () => choose(i); box.append(b); }
+  [...box.children].forEach((b, i) => {
+    const photo = p.photos[i], g = b.firstChild.getContext('2d'); g.fillStyle = '#d5e4e1'; g.fillRect(0, 0, 96, 96); b.setAttribute('aria-pressed', i === p.chosen); b.setAttribute('aria-label', `Space ${i + 1}: ${photo?.name ?? 'empty'}`);
+    if (photo) { const q = crop({ ...photo, zoom: 1, x: 0.5, y: 0.5 }, 1); g.drawImage(photo.canvas, q.x, q.y, q.w, q.h, 0, 0, 96, 96); } else { g.fillStyle = '#466065'; g.fillRect(44, 30, 8, 36); g.fillRect(30, 44, 36, 8); }
+  });
+  $('fill').textContent = p.photos[p.chosen] ? 'Change this photo' : 'Add a photo here';
+  const next = list[now + 1]; $('borrow').disabled = !next || !!next.card || several(next);
+}
+function choose(i) { const p = list[now]; p.chosen = i; write({ ...PAGE, ...p.look, ...place(p.photos[i]) }); show(); }
 // Dragging the preview moves the photo under it
 let drag = null;
-$('tv').addEventListener('pointerdown', (e) => { if (onTitle || !e.isPrimary || e.button) return; const { x, y } = list[now].look; drag = { x, y, px: e.clientX, py: e.clientY }; $('tv').setPointerCapture(e.pointerId); });
+// Where on the page the pointer is, in the picture's own pixels and lines
+const spot = (e, f, p) => { const box = $('tv').getBoundingClientRect(), { left, dot } = KINDS[p.look.kind]; return [(((e.clientX - box.left) / box.width) * 160 - left) / dot, ((e.clientY - box.top) / box.height) * LINES - f.top]; };
+$('tv').addEventListener('pointerdown', (e) => {
+  const p = list[now]; if (onTitle || p.card || !e.isPrimary || e.button) return;
+  const f = lie(p), [px, py] = spot(e, f, p), i = f.at.findIndex((c) => px >= c.x && px < c.x + c.w && py >= c.y && py < c.y + c.h);
+  if (i >= 0 && i !== p.chosen) choose(i);
+  const photo = p.photos[p.chosen]; if (!photo) return;
+  drag = { ...place(photo), px, py }; $('tv').setPointerCapture(e.pointerId);
+});
 $('tv').addEventListener('pointermove', (e) => {
   if (!drag) return;
-  const p = list[now], f = frame(p.photo.width, p.photo.height, { ...p.look, tv: tv() }), box = $('tv').getBoundingClientRect(), { dot } = KINDS[p.look.kind];
+  const p = list[now], f = lie(p), { part, w, h } = f.at[p.chosen], { canvas } = p.photos[p.chosen], [px, py] = spot(e, f, p);
   const to = (from, by, across, part, whole) => (whole - part > 1 ? Math.max(0, Math.min(1, from - (by * part) / across / (whole - part))) : from);
-  $('x').value = to(drag.x, ((e.clientX - drag.px) / box.width) * 160, f.wide * dot, f.w, p.photo.width);
-  $('y').value = to(drag.y, ((e.clientY - drag.py) / box.height) * LINES, f.lines, f.h, p.photo.height);
+  $('x').value = to(drag.x, px - drag.px, w, part.w, canvas.width); $('y').value = to(drag.y, py - drag.py, h, part.h, canvas.height);
   changed();
 });
 for (const t of ['pointerup', 'pointercancel']) $('tv').addEventListener(t, () => { drag = null; });
@@ -143,45 +209,75 @@ function arrange() {
   $('seconds').disabled = list.length < 2;
   $('earlier').disabled = onTitle || now === 0; $('later').disabled = onTitle || now === list.length - 1;
   $('titlebox').hidden = !titled;
-  sizes(); write(list[now].look); show();
+  sizes(); { const p = list[now]; if (p.card) write(p.card, CARD); else write({ ...PAGE, ...p.look, ...place(p.photos[p.chosen]) }); } show();
 }
 let making = false;                                        // a cartridge is being put together
 function sizes() {
   $('kitname').placeholder = kitName(onTitle ? 'title' : list[now].name);
-  const n = banks(), fits = n <= MOST, bad = $('titled').checked && ['t1', 't2', 't3'].map((id) => wrongLetter($(id).value)).find(Boolean);
-  $('size').textContent = bad ? `The title can't draw ${bad}. It has letters, numbers and - . ! ' / + & ? :` : fits ? `${list.length === 1 ? 'One picture' : list.length + ' pictures'}, a ${sizeFor(n).banks * 4}K cartridge.` : `That needs ${n} banks and a cartridge has ${MOST}. Take out ${list.length > 1 ? 'some pictures or ' : ''}an option.`;
+  const n = banks(), fits = n <= MOST, bad = [...($('titled').checked ? ['t1', 't2', 't3'].map((id) => $(id).value) : []), ...list.flatMap((p) => (p.card ? [p.card.c1, p.card.c2, p.card.c3, p.card.c4] : []))].map(wrongLetter).find(Boolean);
+  $('size').textContent = bad ? `A title or message card can't draw ${bad}. They have letters, numbers and - . ! ' / + & ? :` : fits ? `${list.length === 1 ? 'One page' : list.length + ' pages'}, a ${sizeFor(n).banks * 4}K cartridge.` : `That needs ${n} banks and a cartridge has ${MOST}. Take out ${list.length > 1 ? 'some pages or ' : ''}an option.`;
   $('size').classList.toggle('bad', !fits || !!bad); $('save').disabled = $('play').disabled = making || !fits || !!bad; $('project').disabled = !!list[0].example;
 }
-function changed() { if (onTitle) return; const p = list[now]; p.look = read(); p.changed = true; touched(); show(); redo(p); }
+function changed() {
+  const p = list[now]; if (onTitle || p.card) return;
+  const { zoom, x, y, ...look } = read(), photo = p.photos[p.chosen]; p.look = look; if (photo) Object.assign(photo, { zoom, x, y });
+  if (!several(p) && !p.photos[0]) { const i = p.photos.findIndex(Boolean); p.photos[0] = p.photos[i]; p.photos[i] = undefined; }   // a page of one shows the first photo there is
+  p.chosen = Math.min(p.chosen, photosIn(look.layout) - 1); p.changed = true; touched(); if (!p.photos[p.chosen] || p.photos[p.chosen] !== photo) write(place(p.photos[p.chosen]), PLACE); show(); redo(p);
+}
+for (const id of CARD) $(id).addEventListener('input', () => { const p = list[now]; if (!p.card) return; p.card = read(CARD); touched(); sizes(); if (![p.card.c1, p.card.c2, p.card.c3, p.card.c4].some(wrongLetter)) redo(p); });
 
 const LARGEST = 1024;                                      // the photo is kept at this size at most: plenty for 96 dots, zoomed in
 async function photoFrom(file) {
   const bitmap = await createImageBitmap(file), k = Math.min(1, LARGEST / Math.max(bitmap.width, bitmap.height));
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bitmap.width * k)); c.height = Math.max(1, Math.round(bitmap.height * k));
   const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(bitmap, 0, 0, c.width, c.height); bitmap.close();
-  return { photo: g.getImageData(0, 0, c.width, c.height), canvas: c };
+  return c;
 }
+const plainName = (file) => file.name.replace(/\.[^.]*$/, '') || 'picture';
 async function open(files) {
   const bad = [], notes = []; let left = 0; say('Reading…');
   const room = () => list.filter((p) => !p.example).length < MOST;
-  const add = (name, { photo, canvas }, look) => { if (list[0].example) { list = []; compare(0); } list.push(picture(name, photo, look, canvas)); now = list.length - 1; onTitle = false; };
+  const add = (page) => { if (list[0].example) { list = []; compare(0); } list.push(page); now = list.length - 1; onTitle = false; };
   for (const file of files) {
     if (/\.picturecart$/i.test(file.name)) {
       try {
-        const { cart, pictures } = await readProject(file), fresh = !!list[0].example;
-        for (const p of pictures) if (room()) add(p.name, await photoFrom(p.blob), allowed(p.look, KEYS, DEFAULTS)); else left++;
-        if (fresh) { write(allowed(cart, CART, read(CART)), CART); now = 0; } else notes.push(`The pictures in ${file.name} were added to yours.`);
+        const { cart, pages } = await readProject(file), fresh = !!list[0].example;
+        for (const p of pages) {
+          if (!room()) { left++; continue; }
+          if (p.card) { const c = allowed(p.card, CARD, { c1: '', c2: '', c3: '', c4: '', clook: 'Sunset', cbehind: false }); for (const k of CARD.slice(0, 4)) c[k] = c[k].slice(0, 10); add(newCard(c)); continue; }
+          const photos = []; for (const f of p.photos) photos.push(f ? newPhoto(f.name, await photoFrom(f.blob), allowed(place(f), PLACE, place())) : undefined);
+          const { zoom, x, y, ...look } = allowed(p.look, KEYS, PAGE); look.caption = look.caption.slice(0, 40); if (photosIn(look.layout) === 1 && !photos[0]) throw new Error('no photo'); add(newPage(photos, look));
+        }
+        if (fresh) { write(allowed(cart, CART, read(CART)), CART); now = 0; } else notes.push(`The pages in ${file.name} were added to yours.`);
       } catch { bad.push(`This page could not open ${file.name} as a saved project.`); }
       continue;
     }
     if (!room()) { left++; continue; }
-    try { const got = await photoFrom(file); add(file.name.replace(/\.[^.]*$/, '') || 'picture', got, { ...(list[0].example && !list[0].changed ? DEFAULTS : read()), zoom: 1, x: 0.5, y: 0.5 }); }   // a new photo starts with the look you are using
+    try { const got = newPhoto(plainName(file), await photoFrom(file)), p = list[now]; add(newPage([got], { ...(p.card || (p.example && !p.changed) ? PAGE : p.look), layout: 'one', caption: '' })); }   // a new photo starts with the look you are using
     catch { bad.push(`This browser could not read ${file.name} as a picture. A JPG or PNG should work.`); }
   }
   touched(); arrange();
-  if (left) bad.push(`A cartridge holds ${MOST} pictures, so ${left} ${left === 1 ? 'was' : 'were'} left out.`);
+  if (left) bad.push(`A cartridge holds ${MOST} pages, so ${left} ${left === 1 ? 'was' : 'were'} left out.`);
   say([...bad, ...notes].join(' '), bad.length);
 }
+
+// Photos for the spaces of a layout: the chosen one first, then any that are empty
+async function fill(files) {
+  const p = list[now], bad = []; p.example = false;
+  for (const file of files) {
+    try { p.photos[p.chosen] = newPhoto(plainName(file), await photoFrom(file)); const n = photosIn(p.look.layout), empty = Array.from({ length: n }, (_, i) => i).find((i) => !p.photos[i]); if (empty === undefined) break; p.chosen = empty; }
+    catch { bad.push(`This browser could not read ${file.name} as a picture. A JPG or PNG should work.`); }
+  }
+  touched(); redo(p); arrange(); say(bad.join(' '), bad.length);
+}
+$('cellfile').addEventListener('change', (e) => { const f = [...e.target.files]; e.target.value = ''; fill(f); });
+$('fill').onclick = () => $('cellfile').click();
+$('borrow').onclick = () => { const p = list[now], [next] = list.splice(now + 1, 1); p.photos[p.chosen] = next.photos[0]; const empty = Array.from({ length: photosIn(p.look.layout) }, (_, i) => i).find((i) => !p.photos[i]); if (empty !== undefined) p.chosen = empty; touched(); redo(p); arrange(); say('The next page is now part of this one.'); };
+$('addcard').onclick = () => {
+  if (list.filter((p) => !p.example).length >= MOST) { say(`A cartridge holds ${MOST} pages.`, true); return; }
+  if (list[0].example) list = []; else now++;
+  list.splice(now, 0, newCard({ c1: 'HAPPY', c2: 'BIRTHDAY', c3: '', c4: '', clook: 'Sunset', cbehind: false })); onTitle = false; touched(); arrange(); $('c1').focus(); $('c1').select();
+};
 
 function save(blob, as) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = as; a.click();
@@ -200,7 +296,7 @@ $('system').addEventListener('input', () => { touched(); for (const p of list) r
 let player = null, on = false; const flips = { ktv: false, kleft: false };
 function screenOn(yes) { on = yes; $('tv').hidden = $('view').hidden = $('editing').hidden = yes; $('playing').hidden = !yes; small(); $('play').textContent = yes ? 'Play it again' : 'Play it here'; }
 const still = matchMedia('(prefers-reduced-motion: reduce)'); let agreed = false;   // agreed: to the flashing, for this visit
-$('play').onclick = () => { if (list.some((p) => KINDS[p.look.kind].duty < 1) && (!agreed || still.matches)) $('flash').showModal(); else start(false); };
+$('play').onclick = () => { if (list.some(flickers) && (!agreed || still.matches)) $('flash').showModal(); else start(false); };
 $('calm').onclick = () => { $('flash').close(); start(true); };
 $('flashing').onclick = () => { agreed = true; $('flash').close(); start(false); };
 $('flashno').onclick = () => $('flash').close();
@@ -234,17 +330,17 @@ const move = (by) => { [list[now], list[now + by]] = [list[now + by], list[now]]
 $('earlier').onclick = () => move(-1);
 $('later').onclick = () => move(1);
 $('remove').onclick = () => { list.splice(now, 1); touched(); now = Math.min(now, list.length - 1); arrange(); };
-$('all').onclick = () => { const { zoom, x, y, ...look } = read(); touched(); for (const p of list) { p.look = { ...p.look, ...look }; redo(p); } arrange(); say('Every picture now has this look. Each keeps its own zoom and position.'); };
-$('reset').onclick = () => { list[now].look = { ...(list[now].example ? EXAMPLE : DEFAULTS) }; touched(); redo(list[now]); arrange(); say(''); };
+$('all').onclick = () => { const { zoom, x, y, layout, caption, ...look } = read(); touched(); for (const p of list) if (!p.card) { p.look = { ...p.look, ...look }; redo(p); } arrange(); say('Every page of photos now has this look. Each keeps its own layout, caption, zoom and position.'); };
+$('reset').onclick = () => { const p = list[now]; p.look = { ...(p.example ? EXAMPLE : PAGE), layout: p.look.layout, caption: p.look.caption }; for (const f of p.photos) if (f) Object.assign(f, place()); touched(); redo(p); arrange(); say(''); };
 // --- a picture for somebody's own game ---
 const kitCalled = () => kitName($('kitname').value || (onTitle ? 'title' : list[now].name));
 $('language').addEventListener('input', () => show());
 $('kit').onclick = async () => {
-  const p = list[now], plain = onTitle ? theTitle() : await version(p), fits = KIT_KINDS.includes(plain.kind), basic = $('language').value === 'basic', name = kitCalled();
-  save(new Blob([buildKit(fits ? plain : await version(p, 'steady'), name, basic)], { type: 'text/plain' }), name + (basic ? '.bas' : '.asm'));
+  const p = list[now], drawn = onTitle ? theTitle() : p.card && (await version(p)), fits = !!drawn || KIT_KINDS.includes(p.look.kind), basic = $('language').value === 'basic', name = kitCalled();
+  save(new Blob([buildKit(drawn || (await version(p, 'kit')), name, basic)], { type: 'text/plain' }), name + (basic ? '.bas' : '.asm'));
   $('kitnote').textContent = (fits ? '' : 'Saved as Steady, 48 wide: a Detailed picture needs 4K to itself. ') + (basic ? `Paste it at the end of your program, and write  gosub show_${name}  where it should appear.` : `Include it, and write  jsr Show_${name}  just before your VSYNC.`);
 };
-const fileName = () => (list.length > 1 ? 'pictures' : list[0].name);
+const fileName = () => (list.length > 1 ? 'pictures' : list[0].name.replace(/[/\\:]/g, '-'));
 $('save').onclick = async () => {
   try { const pal = tv() === 'pal' ? ' (PAL)' : '', rom = await build(false); save(new Blob([rom], { type: 'application/octet-stream' }), fileName() + pal + '.bin'); unsaved = false; }
   catch (e) { say('The cartridge could not be made: ' + e.message, true); }
@@ -259,7 +355,7 @@ $('png').onclick = async () => {
 };
 // The example is a photo carried in the page. If the browser cannot read it, the drawn one stays
 (async () => {
-  try { const got = await photoFrom(new Blob([Uint8Array.from(atob($('example').textContent), (c) => c.charCodeAt(0))], { type: 'image/jpeg' })); if (list[0].example) list = [{ ...picture('example', got.photo, { ...EXAMPLE }, got.canvas), example: true }]; } catch {}
+  try { const got = await photoFrom(new Blob([Uint8Array.from(atob($('example').textContent), (c) => c.charCodeAt(0))], { type: 'image/jpeg' })); if (list[0].example) list = [Object.assign(newPage([newPhoto('example', got)], EXAMPLE), { example: true })]; } catch {}
   compare(0.5); arrange();
 })();
 seeing.observe($('tv')); seeing.observe($('panel'));

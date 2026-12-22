@@ -1,5 +1,5 @@
 // A few workers that convert photos, and a queue for when they are all busy.
-import { convert } from './core/convert.js';
+import { makePage } from './core/page.js';
 
 export function pool(source) {
   const most = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)), workers = [], queue = []; let url;
@@ -14,10 +14,10 @@ export function pool(source) {
     while (queue.length) {
       const free = workers.filter((w) => !w.job), job = queue[0];
       let w = free.find((f) => f.photo === job.photo);
-      if (!w && workers.length < most) { try { w = add(); } catch { if (!workers.length) { queue.shift(); try { job.yes(convert(job.photo, job.look)); } catch (e) { job.no(e); } continue; } } }   // no workers here: do it on the page
+      if (!w && workers.length < most) { try { w = add(); } catch { if (!workers.length) { queue.shift(); try { job.yes(makePage(job.photo, job.look, job.mono)); } catch (e) { job.no(e); } continue; } } }   // no workers here: do it on the page
       w ??= free[0]; if (!w) return;
-      queue.shift(); w.job = job; w.worker.postMessage({ photo: w.photo === job.photo ? null : job.photo, look: job.look }); w.photo = job.photo;
+      queue.shift(); w.job = job; w.worker.postMessage({ photo: w.photo === job.photo ? null : job.photo, look: job.look, mono: job.mono }); w.photo = job.photo;
     }
   }
-  return (photo, look) => new Promise((yes, no) => { queue.push({ photo, look, yes, no }); next(); });
+  return (photo, look, mono) => new Promise((yes, no) => { queue.push({ photo, look, mono, yes, no }); next(); });
 }

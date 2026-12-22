@@ -16,6 +16,10 @@ Everything happens in the browser. The page is one file and sends nothing.
 | 4 | 96-wide pictures, which flicker, and 40-wide full-screen ones | Built |
 | 5 | A title screen, options on the cartridge, and playing it in the page | Built |
 | 6 | PAL, projects to finish later, and a page that is quicker and safer to use | Built |
+| 7 | An album: pages with layouts, frames and captions, and message cards | Built |
+| 8 | Between the pages: curtains, slides, wipes and a black pause | Next |
+| 9 | An options screen on the cartridge, shuffle, static, and drawing the new picture over the old | Planned |
+| 10 | Occasions: a 21st, a wedding anniversary, a new baby | Planned |
 
 ## Stage 1: one picture
 
@@ -81,7 +85,25 @@ The pair is chosen mostly from the photo, with a quarter of the error passed dow
 - **Position** is set by dragging the preview, or with two sliders.
 - **Comparing.** A handle on the preview uncovers the photo from the left. It starts half way on the example and at the edge for a photo of your own.
 - **Projects.** A `.picturecart` file is JSON: every setting, and each photo as a PNG of at most 1024 pixels. Settings in it that the page would not allow are put back to the usual ones. Opened beside pictures already on the page, it adds to them.
-- **PAL.** 312 lines, 50 frames a second, 25 more black lines above the picture and below it. PAL has 13 hues and four copies of grey, in an order of its own, so a picture is converted for one system or the other. A dot is 2.08 lines wide, not 1.71. The program is the same: the page writes in the waits and the times. Game kits come for either.
+- **PAL.** 312 lines, 50 frames a second, 26 more black lines above the picture and 24 below it. PAL has 13 hues and four copies of grey, in an order of its own, so a picture is converted for one system or the other. A dot is 2.08 lines wide, not 1.71. The program is the same: the page writes in the waits and the times. Game kits come for either.
+
+## Stage 7: the album
+
+The web page does the layout, the frames and the words. The cartridge shows the results, one page to a bank.
+
+- **Pages.** A page is a layout of one to four photos, or a message card. Photos are put together first and converted as one picture. The cartridge cannot change photos in the middle of a line.
+- **Layouts.** Two or three in a stack, two comic pages, one tall with two beside it, two side by side, and four. Photos in a stack keep two colours each on every line. Those side by side share two, and the thin line between them is the darker one, since a third colour would have to come from the photos.
+- **Frames.** The playfield covers the sides of a Detailed or Steady picture, and its colour is free. The program sets it from one byte in each bank. Bars of the same colour above and below complete the frame. A Full screen picture is made of the playfield, so it has the bars only.
+- **Captions** go under the picture, drawn after converting so they stay sharp: up to three rows, 24 letters each on Detailed, 12 on Steady and 10 on Full screen. On a light frame a Detailed picture gets a black plate behind them, because its letters are lit half the time.
+- **Projects** are now version 2, which holds pages. Version 1 files still open.
+
+## Stages 8 to 10: the plan
+
+- **Transitions.** Curtains open from the middle or from the sides, by widening the playfield over a Detailed or Steady picture. A picture slides in from the top or out at the top, or is uncovered from the bottom, by starting its tables late. Between pages there can be a black pause. None of this has been tried yet.
+- **Drawing over the old picture** looks possible for Detailed. Steady has no time in a line to stop part way.
+- **Static** between pages would take one bank, and has to be slow and soft.
+- **Options screen.** Order (as arranged or shuffled), what happens between pages, and how long each stays, set with the joystick. The web page chooses the starting settings. It will probably take a bank.
+- **Ruled out:** a smooth zoom, and a true fade, which would need darker copies of every picture.
 
 ## Not planned
 

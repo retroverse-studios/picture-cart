@@ -40,7 +40,7 @@ try {
   const first3 = (await c.js(shown)).split(',').map(Number); await c.shot('build/page.png', true);
   await click('save'); const many = new Uint8Array(await arrives('pictures.bin'));
   assert.equal(many.length, 16384); assert.equal(differences(await play(many, 30), first3).wrong, 0, 'the picture moved to the front shows first');
-  await click('all'); assert.ok(await c.until('document.getElementById("msg").textContent.startsWith("Every picture")', 5000)); await c.idle();
+  await click('all'); assert.ok(await c.until('document.getElementById("msg").textContent.startsWith("Every page")', 5000)); await c.idle();
   await click('remove'); await click('remove'); assert.equal(await c.js('document.getElementById("strip").children.length'), 1);
   // The flicker, on and off
   await set('kind', 'wide'); assert.equal(await c.js('document.getElementById("flickbox").hidden'), false);
@@ -85,7 +85,32 @@ try {
     fs.writeFileSync('build/broken.picturecart', 'hello'); await other.choose('build/broken.picturecart'); assert.ok(await other.until('document.getElementById("msg").textContent.includes("could not open")', 5000));
     assert.deepEqual(other.errors, []);
   } finally { await other.close(); }
-  assert.deepEqual(await c.js(`[...document.querySelectorAll('input,select')].filter((e) => ![...e.labels].some((l) => l.textContent.trim())).map((e) => e.id)`), [], 'every control has a name');
+  // An album: a layout of three, a frame and a caption, a message card, and all of it on a cartridge
+  const book = await chrome(pathToFileURL(path.resolve('site/index.html')).href), put = async (id, value) => { await book.js(`(()=>{const e=document.getElementById('${id}');e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input',{bubbles:true}))})()`); await book.idle(); }, press = (id) => book.js(`document.getElementById('${id}').click()`), one = (id) => book.js(`document.getElementById('${id}').textContent`);
+  try {
+    await book.idle(); await book.choose('build/test photo.png'); assert.ok(await book.until('document.getElementById("note").textContent.startsWith("test photo")')); await put('kind', 'steady');
+    await put('layout', 'comic'); assert.equal(await book.js('document.getElementById("slots").children.length'), 3); await book.shot('build/empty.png');
+    await book.js('document.getElementById("slots").children[1].click()'); await book.choose('build/second.png', '#cellfile'); assert.ok(await book.until('document.getElementById("slots").children[1].getAttribute("aria-label").includes("second")')); await book.idle();
+    assert.equal(await book.js('document.getElementById("slots").children[2].getAttribute("aria-pressed")'), 'true', 'goes on to the next empty space');
+    await book.choose('build/4k.png'); assert.ok(await book.until('document.getElementById("strip").children.length===2')); await book.js('document.getElementById("strip").children[0].click()'); await press('borrow'); await book.idle();
+    assert.equal(await book.js('document.getElementById("strip").children.length'), 1); assert.ok((await book.js('document.getElementById("slots").children[2].getAttribute("aria-label")')).includes('4k'));
+    const plain = await book.js(shown); await put('mount', 'wide'); await put('mountColour', 'Red'); await put('caption', 'three of us'); const framed = await book.js(shown); assert.notEqual(framed, plain);
+    await put('caption', 'caf\u00e9'); assert.ok((await one('capnote')).includes("can't draw")); await put('caption', 'three of us'); assert.equal(await book.js(shown), framed); await book.shot('build/album.png', true);
+    // Zooming moves only the photo that is chosen, and choosing one is a press on the picture
+    const spotOf = await book.js(`(()=>{const t=document.getElementById('tv');t.scrollIntoView({block:'center'});const r=t.getBoundingClientRect();return [r.x+r.width*0.42,r.y+r.height*0.25]})()`);
+    for (const type of ['mousePressed', 'mouseReleased']) await book.send('Input.dispatchMouseEvent', { type, x: spotOf[0], y: spotOf[1], button: 'left', clickCount: 1 });
+    assert.equal(await book.js('document.getElementById("slots").children[0].getAttribute("aria-pressed")'), 'true'); await put('zoom', '3'); assert.notEqual(await book.js(shown), framed); await put('zoom', '1'); assert.equal(await book.js(shown), framed);
+    await press('addcard'); await book.idle(); assert.equal(await one('note'), 'A message card.'); await put('c2', '21st'); await put('c3', 'love, mum'); assert.ok((await one('size')).includes("can't draw ,")); await put('c3', 'love mum'); const card = (await book.js(shown)).split(',').map(Number); await book.shot('build/card.png', true);
+    await press('earlier'); await press('save'); const albumFile = path.join(book.saved, 'pictures.bin'); for (let i = 0; i < 60 && !fs.existsSync(albumFile); i++) await c.wait(100); await c.wait(100);
+    const album = new Uint8Array(fs.readFileSync(albumFile)); assert.equal(album.length, 8192); assert.equal(differences(await play(album, 20), card).wrong, 0, 'the card shows first');
+    let page2; await play(album, 40, (b, n, f) => { b.getJoystick0().getRight().toggle(n > 20 && n < 26); if (n === 35) page2 = f; }); assert.ok(differences(page2, framed.split(',').map(Number)).wrong <= 1, 'then the framed page');
+    await press('project'); const file2 = path.join(book.saved, 'pictures.picturecart'); for (let i = 0; i < 60 && !fs.existsSync(file2); i++) await c.wait(100); await c.wait(100); fs.copyFileSync(file2, 'build/album.picturecart');
+    await book.js('window.onbeforeunload=null'); const third = await chrome(pathToFileURL(path.resolve('site/index.html')).href);
+    try { await third.idle(); await third.choose('build/album.picturecart'); assert.ok(await third.until('document.getElementById("strip").children.length===2', 8000)); await third.idle(); await third.js('document.getElementById("save").click()'); const f = path.join(third.saved, 'pictures.bin'); for (let i = 0; i < 60 && !fs.existsSync(f); i++) await c.wait(100); await c.wait(100); assert.deepEqual(new Uint8Array(fs.readFileSync(f)), album, 'the saved album makes the same cartridge'); assert.deepEqual(third.errors, []); } finally { await third.close(); }
+    await press('later'); await book.js('document.getElementById("strip").children[0].click()'); await put('layout', 'one'); assert.ok((await one('note')).startsWith('test photo.')); await put('layout', 'comic'); assert.ok((await book.js('document.getElementById("slots").children[2].getAttribute("aria-label")')).includes('4k'), 'changing the layout loses no photo');
+    assert.deepEqual(book.errors, []);
+  } finally { await book.close(); }
+  assert.deepEqual(await c.js(`[...document.querySelectorAll('input,select')].filter((e) => !e.ariaLabel && ![...e.labels].some((l) => l.textContent.trim())).map((e) => e.id)`), [], 'every control has a name');
   assert.deepEqual(c.asked.filter((u) => /^(https?|wss?):/.test(u)), [], 'nothing is asked of the network');
   assert.deepEqual(c.errors, [], 'no errors');
   assert.ok(await c.js('fetch("https://example.com/").then(()=>false,()=>true)'), 'the page may not send anything');

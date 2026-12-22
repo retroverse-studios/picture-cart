@@ -13,7 +13,7 @@ export const PALETTES = { ntsc: PALETTE, pal: list(PAL) };
 // above and below the picture, in 64 processor cycles.
 export const TVS = {
   ntsc: { lines: 262, frames: 60, pixel: 12 / 7, top: 43, under: 34 },
-  pal: { lines: 312, frames: 50, pixel: 2.08, top: 73, under: 64 },
+  pal: { lines: 312, frames: 50, pixel: 2.08, top: 74, under: 63 },
 };
 // The hue on each that goes by the same name: grey, yellow, amber, orange, red and so on
 const PAL_HUES = [0, 2, 2, 4, 6, 8, 10, 12, 13, 11, 9, 7, 5, 3, 3, 2];

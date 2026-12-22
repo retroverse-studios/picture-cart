@@ -99,3 +99,11 @@ The model's advice was half wrong. A subject on black loses one of each line's t
 ### 16. Before and after
 
 Michael asked for a bar to slide across the picture, with the original on one side and the new one on the other. It took the place of a small copy of the photo under the preview. Only the handle moves the bar, because dragging the picture already moves the photo.
+
+### 17. An album
+
+Michael asked for ways to make a cartridge of many pictures fun: "make a memory one, like one for 21s", collages, a Ken Burns effect. Over a few messages it became a plan. Smooth zooming was out. Curtains were in. He asked for photos stacked, and for a comic page of two and one, and whether that was better done outside or by the 6507. Outside. He then added frames: "again in the webpage and the frame becomes part of the image to convert".
+
+A frame drawn into the picture would use up one of the two colours on every line. The model noticed that the black at the sides of a picture is the playfield, which has a colour of its own that nothing was using. One byte in each bank and a few instructions turned it into a frame all the way round, for free. Those few instructions pushed the PAL cartridge over by a line, and its waits had to be set again.
+
+Captions on a white frame could hardly be read on a Detailed picture. They now sit on a black plate.
