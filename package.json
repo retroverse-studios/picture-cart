@@ -4,10 +4,16 @@
   "type": "module",
   "description": "Builds the Picture Cart page. The palette, and the emulator, come from 6502.ts (MIT)",
   "license": "MIT",
-  "scripts": { "build": "make", "test": "make test" },
+  "scripts": {
+    "build": "make",
+    "test": "make test"
+  },
   "dependencies": {
     "6502.ts": "1.1.4",
     "worker-rpc": "0.2.0"
   },
-  "devDependencies": { "esbuild": "0.24.2" }
+  "devDependencies": {
+    "batari-basic": "0.2.0",
+    "esbuild": "0.24.2"
+  }
 }

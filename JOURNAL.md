@@ -66,3 +66,9 @@ Michael asked for a play in browser option, and for "a simple title page (the us
 The title uses Title Cart's letters, and the player is Title Cart's too. Following his standing rule, each switch also has a joystick move. The options cost space: each one stores a second copy of every picture, because there is no time to change colours while drawing.
 
 The first version of the page had both switches the wrong way round. The browser test found it: a picture that should have been in colour was grey.
+
+### 11. A picture in somebody's game
+
+Asked which game to try the game kit on first, Michael chose the demo game from Cartwright and suggested copying it here as the test. That is Catch the coin. Cartwright is GPL because of a compiler it carries, and this project is MIT, but he wrote every commit there, so he can offer a copy under MIT.
+
+The first version packed the picture's tables with no gaps and drew nonsense. Its timing depends on no table crossing a 256-byte page. With the gaps back, the picture was right, and the tests then reported one 255-line frame when the game took over. That turned out to be how the emulator counts: from the top of one picture to the top of the next, and batari Basic starts its picture higher. Measured from VSYNC to VSYNC, which is what a TV follows, every frame is 262 lines.

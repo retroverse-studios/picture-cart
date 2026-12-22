@@ -36,6 +36,8 @@ make kernel   # after a change to a src/*.asm file
 | [`src/core/cart.js`](src/core/cart.js) | Pictures to cartridge, and the preview |
 | [`src/core/title.js`](src/core/title.js) | The title screen. Its letters come from [Title Cart](https://github.com/retroverse-studios/title-cart) |
 | [`src/core/settle.js`](src/core/settle.js) | Keeps a picture's bytes from passing for another type of cartridge |
+| [`src/kit.asm`](src/kit.asm), [`src/core/kit.js`](src/core/kit.js) | A picture as source code for another game |
+| [`games/catch.bas`](games/catch.bas) | Catch the coin, from [Cartwright](https://github.com/retroverse-studios/cartwright), copied here under MIT by its author. The tests give it a title picture. `node tools/game.mjs` builds that as `build/catch.bin` |
 | [`src/player.js`](src/player.js), [`src/worker.js`](src/worker.js) | The emulator in the page |
 | [`src/app.js`](src/app.js), [`page/page.html`](page/page.html) | The page |
 | [`test/`](test/), [`tools/`](tools/) | The checks, and the scripts that build things |
@@ -54,6 +56,7 @@ Others whose work this rests on:
 - The 48-pixel picture, made by drawing both sprites three times and changing them as they are drawn, is a long-standing technique among 2600 programmers. Andrew Davie, Eckhard Stolberg and Thomas Jentzsch are the names the Optimizer credits for its own version, and Davie's Interleaved ChronoColour (2003) showed how far pictures on this machine can go.
 - Steve Wright's *Stella Programmer's Guide* and Andrew Towers' notes on the TIA explain the hardware.
 - [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner (MIT) supplies the NTSC colours and the emulator that the page and the tests use, and [dasm](https://dasm-assembler.github.io/) assembles the program.
+- The tests build Catch the coin with [batari-basic](https://www.npmjs.com/package/batari-basic) by Haroldo O. Pinheiro (GPL-3.0), which carries batari Basic by Fred Quimby and contributors. It is not part of the page.
 - The dots are spread with Floyd and Steinberg's error diffusion or a Bayer pattern, and colours are compared in Björn Ottosson's Oklab.
 - [Dithertron](https://8bitworkshop.com/dithertron/) by Steven Hugg turns pictures into graphics for many old machines, and Nick Bild built a [2600 photo frame](https://hackaday.io/project/202729-atari-2600-digital-photo-frame) around a Raspberry Pi Pico.
 

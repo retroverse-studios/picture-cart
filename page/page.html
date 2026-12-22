@@ -107,6 +107,12 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <p id="size"></p>
 <div class="do"><button type="button" class="go" id="play">Play it here</button><button type="button" class="go" id="save">Save the cartridge</button><button type="button" id="png">Save this preview</button></div>
 <p id="msg" role="status"></p>
+<h3>5. Or put it in your own game</h3>
+<p class="hint">Saves the picture you are looking at, or the title, as source code: a title screen, or a scene between levels. Your game calls it, and goes on when the player presses the button.</p>
+<div class="row"><label><span>Your game is in</span><select id="language"><option value="basic">batari Basic</option><option value="asm">Assembly (dasm)</option></select></label>
+<label><span>Name</span><input type="text" id="kitname" maxlength="16" autocomplete="off" spellcheck="false" style="text-transform:none;letter-spacing:0"></label></div>
+<div class="do"><button type="button" class="go" id="kit">Save for my game</button></div>
+<p class="hint" id="kitnote" aria-live="polite"></p>
 </main>
 </div></div></header>
 
@@ -121,6 +127,8 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <div><h2>Playing the cartridge</h2>
 <table><tr><td>On the title</td><td>The button or RESET starts</td></tr><tr><td>Left, right</td><td>The picture before or after</td></tr><tr><td>Button</td><td>Hold this picture, and press again to let it go</td></tr><tr><td>Up, or TV TYPE</td><td>Black and white, or colour</td></tr><tr><td>Down, or left difficulty</td><td>The second option on or off</td></tr><tr><td>RESET, SELECT, or the button for two seconds</td><td>Back to the title, or to the first picture</td></tr></table>
 <p>You get a <code>.bin</code> file for NTSC consoles, 4K for each picture, title and extra version, up to 64K. Open it in <a href="https://stella-emu.github.io/">Stella</a>, where the arrow keys and Space are the joystick and F2 is RESET (Fn and F2 on a Mac laptop), or copy it to a flash cartridge such as a Harmony.</p>
+<h2>A picture in your own game</h2>
+<p>Paste the file at the end of your batari Basic program, and add the <code>gosub</code> line it shows you where the picture should appear. In assembly, include it and call it with <code>jsr</code>. It takes about 2.5K of the cartridge, so a small game and its title fit in 4K together. Steady and Full screen pictures can do this. A Detailed one is saved as Steady, because it would need 4K to itself.</p>
 <h2>How it works</h2>
 <p>The console has no picture memory. A program feeds the TV line by line, as the beam moves. The page tries every pair of the console's 128 colours on every line, and keeps the pair whose mixes come closest to your photo.</p>
 <h2>Another tool to try</h2>

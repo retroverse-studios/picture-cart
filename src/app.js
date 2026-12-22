@@ -3,6 +3,7 @@ import { banksFor, buildCart, scanlines, screen, sizeFor, KINDS, LINES, MOST } f
 import { convert, DEFAULTS } from './core/convert.js';
 import { example } from './core/example.js';
 import { PALETTE } from './core/palette.js';
+import { buildKit, KIT_KINDS, kitName } from './core/kit.js';
 import { LOOKS, titlePicture, wrongLetter } from './core/title.js';
 import { mount } from './player.js';
 
@@ -73,6 +74,7 @@ function arrange() {
   sizes(); write(list[now].look); show();
 }
 function sizes() {
+  $('kitname').placeholder = kitName(onTitle ? 'title' : list[now].name);
   const n = banks(), fits = n <= MOST, bad = $('titled').checked && ['t1', 't2', 't3'].map((id) => wrongLetter($(id).value)).find(Boolean);
   $('size').textContent = bad ? `The title can't draw ${bad}. It has letters, numbers and - . ! ' / + & ? :` : fits ? `${list.length === 1 ? 'One picture' : list.length + ' pictures'}, a ${sizeFor(n).banks * 4}K cartridge.` : `That needs ${n} banks and a cartridge has ${MOST}. Take out ${list.length > 1 ? 'some pictures or ' : ''}an option.`;
   $('size').classList.toggle('bad', !fits || !!bad); $('save').disabled = $('play').disabled = !fits || !!bad;
@@ -135,6 +137,13 @@ $('later').onclick = () => move(1);
 $('remove').onclick = () => { list.splice(now, 1); now = Math.min(now, list.length - 1); arrange(); };
 $('all').onclick = () => { const { zoom, x, y, ...look } = read(); for (const p of list) { p.look = { ...p.look, ...look }; p.pic = null; } arrange(); say('Every picture now has this look. Each keeps its own zoom and position.'); };
 $('reset').onclick = () => { list[now].look = { ...DEFAULTS }; list[now].pic = null; arrange(); say(''); };
+// --- a picture for somebody's own game ---
+const kitCalled = () => kitName($('kitname').value || (onTitle ? 'title' : list[now].name));
+$('kit').onclick = () => {
+  flush(); const p = list[now], plain = onTitle ? theTitle() : make(p), fits = KIT_KINDS.includes(plain.kind), basic = $('language').value === 'basic', name = kitCalled();
+  save(new Blob([buildKit(fits ? plain : version(p, 'steady'), name, basic)], { type: 'text/plain' }), name + (basic ? '.bas' : '.asm'));
+  $('kitnote').textContent = (fits ? '' : 'Saved as Steady, 48 wide: a Detailed picture needs 4K to itself. ') + (basic ? `Paste it at the end of your program, and write  gosub show_${name}  where it should appear.` : `Include it, and write  jsr Show_${name}  just before your VSYNC.`);
+};
 $('save').onclick = () => { flush(); save(new Blob([cartridge()], { type: 'application/octet-stream' }), (list.length > 1 ? 'pictures' : list[0].name) + '.bin'); };
 $('png').onclick = () => {
   flush();

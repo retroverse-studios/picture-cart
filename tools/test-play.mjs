@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import { chrome } from './chrome.mjs';
 import { differences, play } from './emulator.mjs';
+import { basic, game } from './game.mjs';
 
 const c = await chrome(pathToFileURL(path.resolve('site/index.html')).href), shown = 'Array.from(document.getElementById("tv").getContext("2d").getImageData(0,0,160,192).data).join()';
 const set = (id, value) => c.js(`(()=>{const e=document.getElementById('${id}'),v=${JSON.stringify(value)};if(typeof v==='boolean')e.checked=v;else e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})()`);
@@ -42,6 +43,12 @@ try {
   await click('kreset'); await settles((v) => Math.abs(v.lit - title.lit) < 0.01, 'RESET goes back to the title');
   await click('koff'); await c.wait(200); assert.equal(await c.js('document.getElementById("tv").hidden'), false);
   await set('titled', false); assert.equal(await c.js('document.getElementById("strip").hidden'), true);
+  // The picture for a game: a file that batari Basic builds with Catch the coin, showing what the page showed
+  await set('kind', 'steady'); await set('kitname', 'Our Boat!'); await click('kit'); const kit = path.join(c.saved, 'our_boat.bas'); for (let i = 0; i < 60 && !fs.existsSync(kit); i++) await c.wait(100); await c.wait(100);
+  assert.ok((await text('kitnote')).includes('gosub show_our_boat')); const steady = (await c.js(shown)).split(',').map(Number);
+  const { rom } = basic(game().replace('\nmain\n', '\n gosub show_our_boat\n\nmain\n') + '\n' + fs.readFileSync(kit, 'utf8')); assert.equal(differences(await play(rom, 20), steady).wrong, 0, 'the picture in a game');
+  await set('kind', 'wide'); await click('kit'); await c.wait(200); assert.ok((await text('kitnote')).startsWith('Saved as Steady'));
+  await c.shot('build/kit.png', true);
   assert.deepEqual(c.asked.filter((u) => /^(https?|wss?):/.test(u)), [], 'nothing is asked of the network'); assert.deepEqual(c.errors, [], 'no errors');
   console.log('Playing passes.', picture);
 } finally { await c.close(); }

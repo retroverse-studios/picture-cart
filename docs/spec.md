@@ -12,7 +12,7 @@ Everything happens in the browser. The page is one file and sends nothing.
 | --- | --- | --- |
 | 1 | One photo to a 48-wide, steady, two-colours-a-line cartridge, from a web page | Built |
 | 2 | Picture frame: several photos on one cartridge, changing on a timer or with the joystick | Built |
-| 3 | Game kit: a picture as assembly files that a game can call for a title or cutaway screen | Proposed |
+| 3 | Game kit: a picture as assembly files that a game can call for a title or cutaway screen | Built |
 | 4 | 96-wide pictures, which flicker, and 40-wide full-screen ones | Built |
 | 5 | A title screen, options on the cartridge, and playing it in the page | Built |
 
@@ -50,12 +50,13 @@ The pair is chosen mostly from the photo, with a quarter of the error passed dow
 
 ## Stage 3: the game kit
 
-- A small assembly file with the picture's tables and a routine that shows it until the button is pressed, then returns.
-- States plainly what it needs: ROM, RAM, table alignment, and which registers it leaves changed.
-- Shorter pictures take less ROM: 8 bytes a line.
+- The page saves a picture, or the title, as source code: for batari Basic, a block to paste at the end of a program and call with `gosub`; for assembly, a file to include and call with `jsr`.
+- It shows the picture until the button or RESET is pressed, then returns. A button that was already down does not count.
+- It needs 2.4K of ROM, up to 255 bytes more to reach a page, and three bytes of RAM (`temp1` to `temp3` in batari Basic). It has to be in the same bank as the call.
+- Steady and Full screen pictures. A Detailed one would need 4K to itself, so it is saved as Steady.
 - The picture takes the whole screen while it shows. It is for titles and cutaways, not for behind play.
-- Proved by putting a picture screen in a copy of one of our own games.
-- Later: batari Basic, and links to Title Cart and Cartwright.
+- Proved with Catch the coin, a 4K batari Basic game from Cartwright: the title fits in the same 4K, every VSYNC is 262 lines after the last, and the game afterwards matches the plain one dot for dot.
+- Later: shorter pictures that take less ROM, a time limit, and links to Title Cart and Cartwright.
 
 ## Stage 4: wider pictures
 
