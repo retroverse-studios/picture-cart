@@ -5,6 +5,8 @@
 ; BASIC lines are for batari Basic, whose timer runs from above 128 down to 127, and which goes
 ; on with its own work at the bottom of the screen. ASM lines are for assembly: the routine
 ; comes back when the bottom of the screen is over, ready for the next VSYNC.
+; TOP and BOTTOM lines are for a picture with black above or below it, whose black lines are
+; counted here and not stored.
 
 Show
         lda #0
@@ -26,7 +28,17 @@ Frame
         jsr Setup
 Top     lda INTIM
         bne Top
+        sta WSYNC       ;TOP
+        sta VBLANK      ;TOP the beam on (A is 0), and black until the picture starts
+        ldx #ABOVE      ;TOP
+Lead    sta WSYNC       ;TOP
+        dex             ;TOP
+        bne Lead        ;TOP
         jsr Picture
+        ldx #BELOW      ;BOTTOM
+Tail    sta WSYNC       ;BOTTOM
+        dex             ;BOTTOM
+        bne Tail        ;BOTTOM
         sta WSYNC
         lda #2
         sta VBLANK

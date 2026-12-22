@@ -11,6 +11,7 @@ export const fullShape = (kind) => (KINDS[kind].wide * KINDS[kind].dot * PIXEL_S
 export const DEFAULTS = {
   kind: 'wide',            // see KINDS in cart.js
   shape: 'fill',           // 'fill' the picture area, cropping; 'stretch' the whole photo to it; 'photo' for its own shape; 'square'
+  tall: 192,               // the most lines it may use. The rest of the screen is black
   zoom: 1, x: 0.5, y: 0.5, // how far in, and where
   colours: 'all',          // 'all', or one hue, 0 (grey) to 15
   shrink: 'smooth',        // 'smooth' averages the photo behind each pixel; 'crisp' takes the colour at its centre
@@ -34,9 +35,9 @@ function lab(r, g, b, out, i) {
 
 const LIGHT = PALETTE.map((c) => c.map((v) => LINEAR[v]));
 
-// How many lines tall, and which part of the photo. A picture taller than the screen is cropped.
+// How many lines tall, and which part of the photo. A picture taller than it may be is cropped.
 export function frame(width, height, o) {
-  const { wide, dot } = KINDS[o.kind], most = fullShape(o.kind), shape = Math.max(most, { photo: width / height, square: 1 }[o.shape] ?? most);
+  const { wide, dot } = KINDS[o.kind], most = (fullShape(o.kind) * LINES) / o.tall, shape = Math.max(most, { photo: width / height, square: 1 }[o.shape] ?? most);
   const lines = Math.max(8, Math.min(LINES, Math.round((wide * dot * PIXEL_SHAPE) / shape / 2) * 2));
   let w = width, h = height;
   if (o.shape !== 'stretch') { h = width / shape; if (h > height) { h = height; w = height * shape; } }

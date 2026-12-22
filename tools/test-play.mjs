@@ -44,7 +44,7 @@ try {
   await click('koff'); await c.wait(200); assert.equal(await c.js('document.getElementById("tv").hidden'), false);
   await set('titled', false); assert.equal(await c.js('document.getElementById("strip").hidden'), true);
   // The picture for a game: a file that batari Basic builds with Catch the coin, showing what the page showed
-  await set('kind', 'steady'); await set('kitname', 'Our Boat!'); await click('kit'); const kit = path.join(c.saved, 'our_boat.bas'); for (let i = 0; i < 60 && !fs.existsSync(kit); i++) await c.wait(100); await c.wait(100);
+  await set('kind', 'steady'); const wholeSize = await text('kitsize'); await set('tall', '96'); assert.notEqual(await text('kitsize'), wholeSize); assert.ok((await text('note')).includes('96 pixels')); await set('kitname', 'Our Boat!'); await click('kit'); const kit = path.join(c.saved, 'our_boat.bas'); for (let i = 0; i < 60 && !fs.existsSync(kit); i++) await c.wait(100); await c.wait(100);
   assert.ok((await text('kitnote')).includes('gosub show_our_boat')); const steady = (await c.js(shown)).split(',').map(Number);
   const { rom } = basic(game().replace('\nmain\n', '\n gosub show_our_boat\n\nmain\n') + '\n' + fs.readFileSync(kit, 'utf8')); assert.equal(differences(await play(rom, 20), steady).wrong, 0, 'the picture in a game');
   await set('kind', 'wide'); await click('kit'); await c.wait(200); assert.ok((await text('kitnote')).startsWith('Saved as Steady'));

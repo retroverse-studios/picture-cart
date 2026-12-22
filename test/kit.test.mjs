@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { buildKit, kitName } from '../src/core/kit.js';
+import { buildKit, kitName, kitSize, rows } from '../src/core/kit.js';
 import { KINDS, screen } from '../src/core/cart.js';
 import { titlePicture } from '../src/core/title.js';
 import { basic, game, withPicture } from '../tools/game.mjs';
@@ -26,8 +26,11 @@ async function record(rom, count, press = {}) {
 }
 const same = (a, b) => a.pixels.length === b.pixels.length && a.pixels.every((p, i) => p === b.pixels[i]);
 
-for (const kind of ['steady', 'full']) for (const [button, name] of [['fire', 'the button'], ['reset', 'RESET']]) test(`Catch the coin with a ${kind} picture: ${name} starts it, and the game is unchanged`, async () => {
-  const pic = noise(kind), want = screen(pic), { rom, left } = basic(withPicture(game(), pic, 'photo')), plain = basic(game()).rom;
+const part = (pic, top, lines) => { for (let y = 0; y < 192; y++) if (y < top || y >= top + lines) pic.ink[y] = pic.paper[y] = 0; else pic.paper[y] ||= 2; return pic; };
+
+for (const [kind, button, top, tall] of [['steady', 'fire', 0, 192], ['full', 'reset', 0, 192], ['steady', 'reset', 48, 96], ['full', 'fire', 64, 64]]) test(`Catch the coin with a ${kind} picture of ${tall} lines: ${button} starts it, and the game is unchanged`, async () => {
+  const pic = part(noise(kind), top, tall), want = screen(pic), { rom, left } = basic(withPicture(game(), pic, 'photo')), { rom: plain, left: had } = basic(game());
+  assert.deepEqual(rows(pic), { top, lines: tall }); assert.ok(had - left <= kitSize(pic, true) + 3, `took ${had - left}, said ${kitSize(pic, true)} and 3 for the gosub`);
   assert.equal(rom.length, 4096); assert.ok(left > 0, `${left} bytes left`);
   // Right for a while, so the player moves. The coin's place after a catch comes from rand, which must match too
   const steer = (from) => ({ [from]: [['right', true]], [from + 90]: [['right', false]] });
@@ -47,7 +50,7 @@ test('a button held since before the picture does not skip it', async () => {
   assert.equal(differences(r.shots[29], want).wrong, 0); assert.equal(differences(r.shots[48], want).wrong, 0); assert.notEqual(differences(r.shots[60], want).wrong, 0);
 });
 
-test('an assembly game, with each kind of picture', async () => {
+test('an assembly game, with pictures of both kinds and many heights', async () => {
   const a = noise('full'), b = noise('steady'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'picture-kit-'));
   const registers = [...fs.readFileSync('src/names.asm', 'utf8').matchAll(/^([A-Z]\w+\s*= \$\w+)/gm)].map((m) => m[1]).join('\n');
   fs.writeFileSync(path.join(dir, 'game.asm'), `
@@ -94,9 +97,11 @@ ${buildKit(a, 'one', false)}
 `);
   const build = () => { const r = spawnSync('dasm', ['game.asm', '-f3', '-ogame.bin'], { cwd: dir, encoding: 'utf8' }); assert.equal(r.status, 0, r.stdout.slice(0, 2000)); return new Uint8Array(fs.readFileSync(path.join(dir, 'game.bin'))); };
   try {
-    for (const [pic, other] of [[a, b], [b, a]]) {
+    const all = [a, b, ...[['steady', 2, 190], ['full', 2, 190], ['steady', 0, 64], ['full', 0, 128], ['steady', 184, 8], ['full', 60, 34], ['steady', 30, 98], ['full', 100, 92]].map(([k, top, tall]) => part(noise(k), top, tall))];
+    for (const [i, pic] of all.entries()) {
+      const other = all[i + 1] ?? a;
       const src = path.join(dir, 'game.asm'), rom = build(), r = await record(rom, 70, { 40: [['fire', true]] });
-      assert.equal(rom.length, 4096); assert.equal(differences(r.shots[30], screen(pic)).wrong, 0);
+      assert.equal(rom.length, 4096); assert.equal(differences(r.shots[30], screen(pic)).wrong, 0, `picture ${i}`);
       assert.deepEqual([...new Set(r.syncs.slice(5))], [262]);
       assert.equal(new Set(r.shots[60].pixels.slice(160 * 20, 160 * 180)).size, 1, 'the game shows its one colour');
       fs.writeFileSync(src, fs.readFileSync(src, 'utf8').replace(buildKit(pic, 'one', false), buildKit(other, 'one', false)));
@@ -108,4 +113,18 @@ test('two pictures in one source have no names in common, and a title is a pictu
   const names = (t) => new Set(t.match(/^\.?\w+/gm).filter((w) => w !== 'end')), one = names(buildKit(noise('full'), 'one', true)), two = names(buildKit(titlePicture({ lines: ['CATCH'] }), 'two', true));
   assert.ok(one.size > 15); assert.deepEqual([...one].filter((n) => two.has(n)), []);
   assert.equal(kitName('IMG 1234 (copy).final'), 'img_1234_copy_fi'); assert.equal(kitName('写真'), 'picture'); assert.ok(KINDS.steady);
+});
+
+test('the size a kit says it is, from every place in a page', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'picture-kit-')), registers = [...fs.readFileSync('src/names.asm', 'utf8').matchAll(/^([A-Z]\w+\s*= \$\w+)/gm)].map((m) => m[1]).join('\n');
+  try {
+    for (const [kind, tall] of [['steady', 96], ['full', 64]]) {
+      const pic = part(noise(kind), 40, tall), kit = buildKit(pic, 'x', false); let most = 0;
+      for (let from = 0; from < 256; from += 15) {
+        fs.writeFileSync(path.join(dir, 'k.asm'), ` processor 6502\n${registers}\nPICTURE_RAM = $80\n org $F000\n ds ${from}, 1\n${kit}`);
+        const r = spawnSync('dasm', ['k.asm', '-f3', '-ok.bin'], { cwd: dir, encoding: 'utf8' }); assert.equal(r.status, 0, r.stdout.slice(0, 1000)); most = Math.max(most, fs.statSync(path.join(dir, 'k.bin')).size - from);
+      }
+      assert.ok(most <= kitSize(pic, false) && most > kitSize(pic, false) - 130, `${kind}: ${most}, said ${kitSize(pic, false)}`);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

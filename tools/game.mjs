@@ -1,5 +1,6 @@
 // node tools/game.mjs: puts the example picture in front of games/catch.bas, the way the page
 // says to, and builds build/catch.bin with batari Basic.
+// node tools/game.mjs full 128: another type and height.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -16,7 +17,7 @@ export function basic(source) {
   finally { console.log = log; console.error = error; }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const source = withPicture(game(), convert(example(), { kind: process.argv[2] ?? 'steady' }), 'lighthouse'), { rom, left } = basic(source);
+  const source = withPicture(game(), convert(example(), { kind: process.argv[2] ?? 'steady', tall: Number(process.argv[3] ?? 96) }), 'lighthouse'), { rom, left } = basic(source);
   fs.mkdirSync('build', { recursive: true }); fs.writeFileSync('build/catch.bas', source); fs.writeFileSync('build/catch.bin', rom);
   console.log(`wrote build/catch.bin: ${rom.length / 1024}K, ${left} bytes left`);
 }

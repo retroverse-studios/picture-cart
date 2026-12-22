@@ -72,3 +72,7 @@ The first version of the page had both switches the wrong way round. The browser
 Asked which game to try the game kit on first, Michael chose the demo game from Cartwright and suggested copying it here as the test. That is Catch the coin. Cartwright is GPL because of a compiler it carries, and this project is MIT, but he wrote every commit there, so he can offer a copy under MIT.
 
 The first version packed the picture's tables with no gaps and drew nonsense. Its timing depends on no table crossing a 256-byte page. With the gaps back, the picture was right, and the tests then reported one 255-line frame when the game took over. That turned out to be how the emulator counts: from the top of one picture to the top of the next, and batari Basic starts its picture higher. Measured from VSYNC to VSYNC, which is what a TV follows, every frame is 262 lines.
+
+### 12. Shorter pictures
+
+The first kit left Catch the coin 93 bytes to spare. Michael agreed to shorter pictures. The converter could already make them, for a photo that keeps its own shape, so the work was in the kit: it now leaves out black lines above and below, and the assembler packs the tables, moving one to the next page only when it would cross into it. That freed space at full height too.

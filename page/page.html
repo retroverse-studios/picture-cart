@@ -69,6 +69,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <div class="row">
 <label><span>Picture type</span><select id="kind"><option value="wide">Detailed: 96 wide, flickers</option><option value="steady">Steady: 48 wide, no flicker</option><option value="full">Full screen: 40 wide blocks, no flicker</option></select></label>
 <label><span>Fit</span><select id="shape"><option value="fill">Fill it, cropping the photo</option><option value="stretch">Stretch the whole photo to fill it</option><option value="photo">Keep the photo's shape</option><option value="square">Square</option></select></label>
+<label><span>Height</span><select id="tall"><option value="192">Whole screen, 192 lines</option><option value="128">Two thirds, 128 lines</option><option value="96">Half, 96 lines</option><option value="64">One third, 64 lines</option></select></label>
 <label><span>Zoom <output></output></span><input type="range" id="zoom" min="1" max="6" step="0.05" value="1"></label>
 <label><span>Left to right</span><input type="range" id="x" min="0" max="1" step="0.01" value="0.5"></label>
 <label><span>Top to bottom</span><input type="range" id="y" min="0" max="1" step="0.01" value="0.5"></label>
@@ -112,6 +113,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <div class="row"><label><span>Your game is in</span><select id="language"><option value="basic">batari Basic</option><option value="asm">Assembly (dasm)</option></select></label>
 <label><span>Name</span><input type="text" id="kitname" maxlength="16" autocomplete="off" spellcheck="false" style="text-transform:none;letter-spacing:0"></label></div>
 <div class="do"><button type="button" class="go" id="kit">Save for my game</button></div>
+<p class="hint" id="kitsize"></p>
 <p class="hint" id="kitnote" aria-live="polite"></p>
 </main>
 </div></div></header>
@@ -128,7 +130,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <table><tr><td>On the title</td><td>The button or RESET starts</td></tr><tr><td>Left, right</td><td>The picture before or after</td></tr><tr><td>Button</td><td>Hold this picture, and press again to let it go</td></tr><tr><td>Up, or TV TYPE</td><td>Black and white, or colour</td></tr><tr><td>Down, or left difficulty</td><td>The second option on or off</td></tr><tr><td>RESET, SELECT, or the button for two seconds</td><td>Back to the title, or to the first picture</td></tr></table>
 <p>You get a <code>.bin</code> file for NTSC consoles, 4K for each picture, title and extra version, up to 64K. Open it in <a href="https://stella-emu.github.io/">Stella</a>, where the arrow keys and Space are the joystick and F2 is RESET (Fn and F2 on a Mac laptop), or copy it to a flash cartridge such as a Harmony.</p>
 <h2>A picture in your own game</h2>
-<p>Paste the file at the end of your batari Basic program, and add the <code>gosub</code> line it shows you where the picture should appear. In assembly, include it and call it with <code>jsr</code>. It takes about 2.5K of the cartridge, so a small game and its title fit in 4K together. Steady and Full screen pictures can do this. A Detailed one is saved as Steady, because it would need 4K to itself.</p>
+<p>Paste the file at the end of your batari Basic program, and add the <code>gosub</code> line it shows you where the picture should appear. In assembly, include it and call it with <code>jsr</code>. A whole-screen picture takes up to 2.4K of the cartridge, and a half-height one about half that. Set the height under How it fits. Steady and Full screen pictures can do this. A Detailed one is saved as Steady, because it would need 4K to itself.</p>
 <h2>How it works</h2>
 <p>The console has no picture memory. A program feeds the TV line by line, as the beam moves. The page tries every pair of the console's 128 colours on every line, and keeps the pair whose mixes come closest to your photo.</p>
 <h2>Another tool to try</h2>

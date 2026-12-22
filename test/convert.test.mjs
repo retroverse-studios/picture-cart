@@ -25,6 +25,14 @@ test('fill crops, stretch keeps the whole photo, and both use every line', () =>
     assert.ok(fill.w < 1000 && Math.abs(fill.h - 500) < 0.01); assert.deepEqual([all.w, all.h], [1000, 500]);
   }
 });
+test('a shorter picture shows the photo again at that height, not a slice of it', () => {
+  for (const kind of kinds) for (const tall of [128, 96, 64]) {
+    const all = frame(1000, 500, { ...DEFAULTS, kind, tall, shape: 'stretch' }), fill = frame(1000, 500, { ...DEFAULTS, kind, tall }), square = frame(1000, 1000, { ...DEFAULTS, kind, tall, shape: 'photo' });
+    assert.deepEqual([all.lines, all.w, all.h], [tall, 1000, 500]); assert.equal(fill.lines, tall); assert.ok(square.lines <= tall);
+    assert.ok(Math.abs(fill.w / fill.h - (KINDS[kind].wide * KINDS[kind].dot * 12 / 7) / tall) < 0.01);
+    const pic = convert(example(), { kind, tall }); assert.deepEqual([pic.lines, pic.top], [tall, (192 - tall) / 2]);
+  }
+});
 test('crisp keeps a checkerboard black and white where smooth turns it grey', () => {
   const board = flat(960, 960, (x, y) => Array(3).fill((x + y) & 1 ? 255 : 0)), o = { kind: 'steady', dither: 'none', levels: false, sharpen: 0, colours: 0 };
   assert.ok([...convert(board, { ...o, shrink: 'smooth' }).ink].every((c) => c > 4 && c < 14));

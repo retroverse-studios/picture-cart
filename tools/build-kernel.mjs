@@ -21,14 +21,22 @@ for (const kind of ['steady', 'wide', 'full']) {
 }
 // The same programs as source, for putting a picture in another game (src/core/kit.js). The
 // part that has to stay within a page comes first, straight after the tables.
-const kit = {}, tidy = (t) => t.split('\n').map((l) => (/;(ASM|BASIC)/.test(l) ? l.replace(/\s*;(ASM|BASIC).*/, ' ;$1') : l.replace(/\s*;.*/, '')).replace(/^\s+/, ' ').replace(/^(\S+)\s+/, '$1 ').trimEnd()).filter(Boolean);
+const kit = {}, tidy = (t) => t.split('\n').map((l) => (/;(ASM|BASIC|TOP|BOTTOM)/.test(l) ? l.replace(/\s*;(ASM|BASIC|TOP|BOTTOM).*/, ' ;$1') : l.replace(/\s*;.*/, '')).replace(/^\s+/, ' ').replace(/^(\S+)\s+/, '$1 ').trimEnd()).filter(Boolean);
 const cut = (t, from, to) => { const a = t.indexOf('\n' + from) + 1, b = t.indexOf(to, a); if (!a || b < 0) throw new Error('no ' + from); return t.slice(a, b); };
 for (const kind of ['steady', 'full']) {
   const t = fs.readFileSync(`src/${kind}.asm`, 'utf8'), k = fs.readFileSync('src/kit.asm', 'utf8'), end = '        include "common.asm"';
   const parts = kind === 'steady' ? [cut(t, 'Upper', end), cut(t, 'Setup', '\nPicture'), cut(t, 'Picture', '        align 256')] : [cut(t, 'Picture', end), cut(t, 'Setup', '        align 256')];
   const values = Object.fromEntries([...t.matchAll(/^(FINE0|FINE1|PAIRS)\s*=\s*(\S+)/gm)].map((m) => [m[1], m[2]]));
-  const code = tidy([...parts, k.slice(k.indexOf('\nShow') + 1)].join('\n')).map((l) => l.replace(/\b(FINE0|FINE1|PAIRS)\b/g, (w) => values[w]));
+  const code = tidy([...parts, k.slice(k.indexOf('\nShow') + 1)].join('\n')).map((l) => l.replace(/\b(FINE0|FINE1|PAIRS)\b/g, (w) => (w === 'PAIRS' ? 'HALF' : values[w])).replace('#191', '#ALL-1'));
   kit[kind] = { code, labels: code.map((l) => l.match(/^\S+/)?.[0]).filter(Boolean) };
+  // How long it is, and how much of it has to stay within one page
+  for (const [target, leave] of [['basic', ';ASM'], ['asm', ';BASIC']]) {
+    const f = path.join(tmp, 'kit'), names = [...new Set([...t.matchAll(/^([UL]?(?:PAPER|INK)|[ULB]\d)\s*=/gm)].map((m) => m[1]))];
+    fs.writeFileSync(f + '.asm', [fs.readFileSync('src/names.asm', 'utf8'), 'pair = $90', 'hold = $91', 'seen = $92', 'HALF = 96', 'ALL = 192', 'ABOVE = 1', 'BELOW = 1', ...names.map((n) => n + ' = $F000'), ' ORG $F000', ...code.filter((l) => !l.endsWith(leave)), 'KitEnd', ''].join('\n'));
+    const r = spawnSync('dasm', [f + '.asm', '-f3', '-o' + f + '.bin', '-s' + f + '.sym'], { encoding: 'utf8' }), sym = fs.readFileSync(f + '.sym', 'utf8'), at = (n) => parseInt(sym.match(new RegExp(`^${n}\\s+f([0-9a-f]{3})`, 'm'))[1], 16);
+    if (r.status !== 0) throw new Error(r.stdout);
+    kit[kind][target] = at('KitEnd'); kit[kind].tight = at('Show');
+  }
   if (new Set(kit[kind].labels).size !== kit[kind].labels.length) throw new Error(kind + ': a label is used twice');
 }
 fs.rmSync(tmp, { recursive: true, force: true });

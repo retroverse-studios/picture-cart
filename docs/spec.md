@@ -52,11 +52,12 @@ The pair is chosen mostly from the photo, with a quarter of the error passed dow
 
 - The page saves a picture, or the title, as source code: for batari Basic, a block to paste at the end of a program and call with `gosub`; for assembly, a file to include and call with `jsr`.
 - It shows the picture until the button or RESET is pressed, then returns. A button that was already down does not count.
-- It needs 2.4K of ROM, up to 255 bytes more to reach a page, and three bytes of RAM (`temp1` to `temp3` in batari Basic). It has to be in the same bank as the call.
+- Only the lines that hold something are stored, so a shorter picture, or a title with room around it, takes less ROM. The page says how much at most. It also needs three bytes of RAM (`temp1` to `temp3` in batari Basic), and has to be in the same bank as the call.
+- **Height** is a setting for each picture: 192, 128, 96 or 64 lines, in the middle of a black screen. The photo is fitted again to that shape, not sliced.
 - Steady and Full screen pictures. A Detailed one would need 4K to itself, so it is saved as Steady.
 - The picture takes the whole screen while it shows. It is for titles and cutaways, not for behind play.
 - Proved with Catch the coin, a 4K batari Basic game from Cartwright: the title fits in the same 4K, every VSYNC is 262 lines after the last, and the game afterwards matches the plain one dot for dot.
-- Later: shorter pictures that take less ROM, a time limit, and links to Title Cart and Cartwright.
+- Later: a time limit, and links to Title Cart and Cartwright.
 
 ## Stage 4: wider pictures
 

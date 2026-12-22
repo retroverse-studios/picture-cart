@@ -3,7 +3,7 @@ import { banksFor, buildCart, scanlines, screen, sizeFor, KINDS, LINES, MOST } f
 import { convert, DEFAULTS } from './core/convert.js';
 import { example } from './core/example.js';
 import { PALETTE } from './core/palette.js';
-import { buildKit, KIT_KINDS, kitName } from './core/kit.js';
+import { buildKit, KIT_KINDS, kitName, kitSize } from './core/kit.js';
 import { LOOKS, titlePicture, wrongLetter } from './core/title.js';
 import { mount } from './player.js';
 
@@ -37,6 +37,8 @@ function cartridge() {
 // --- the preview ---
 let halves = null;                                         // a flickering picture's two frames, while they are being shown
 function show() {
+  const seen = onTitle ? theTitle() : make(list[now]);
+  $('kitsize').textContent = `This one takes up to ${kitSize(seen, $('language').value === 'basic', KIT_KINDS.includes(seen.kind) ? seen.kind : 'steady').toLocaleString('en')} bytes of the cartridge. A shorter picture takes less.`;
   $('look').hidden = onTitle; $('remove').disabled = onTitle;
   if (onTitle) { halves = null; $('flickbox').hidden = true; const t = theTitle(); paint($('tv'), t); paint($('strip').children[0].firstChild, t); $('note').textContent = 'The title.'; return; }
   const p = list[now], flickers = KINDS[p.look.kind].duty < 1;
@@ -139,6 +141,7 @@ $('all').onclick = () => { const { zoom, x, y, ...look } = read(); for (const p 
 $('reset').onclick = () => { list[now].look = { ...DEFAULTS }; list[now].pic = null; arrange(); say(''); };
 // --- a picture for somebody's own game ---
 const kitCalled = () => kitName($('kitname').value || (onTitle ? 'title' : list[now].name));
+$('language').addEventListener('input', () => show());
 $('kit').onclick = () => {
   flush(); const p = list[now], plain = onTitle ? theTitle() : make(p), fits = KIT_KINDS.includes(plain.kind), basic = $('language').value === 'basic', name = kitCalled();
   save(new Blob([buildKit(fits ? plain : version(p, 'steady'), name, basic)], { type: 'text/plain' }), name + (basic ? '.bas' : '.asm'));
