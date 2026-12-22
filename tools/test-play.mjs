@@ -24,7 +24,8 @@ async function live() {
     for (let i = 0; i < row; i += n) { const hi = Math.max(b[i], b[i + 1], b[i + 2]); if (hi > 40) { lit++; colour += hi - Math.min(b[i], b[i + 1], b[i + 2]); } } was = b; }
   return { colour: colour / Math.max(1, lit), lit: lit / (w * h) };
 }
-const settles = async (ok, what) => { let v; for (let i = 0; i < 40; i++) { v = await live(); if (ok(v)) return v; await c.wait(100); } assert.fail(what + ' ' + JSON.stringify(v)); };
+// Waits until the screen is as wanted, and has stopped changing: a curtain may still be moving
+const settles = async (ok, what) => { let v, was; for (let i = 0; i < 40; i++) { was = v; v = await live(); if (was && ok(v) && Math.abs(v.lit - was.lit) < 0.003) return v; await c.wait(100); } assert.fail(what + ' ' + JSON.stringify(v)); };
 fs.mkdirSync('build/play', { recursive: true }); const drawn = example(); fs.writeFileSync('build/play/example.png', png(drawn.width, drawn.height, (x, y) => drawn.data.subarray((y * drawn.width + x) * 4, (y * drawn.width + x) * 4 + 3)));   // the lighthouse: bright and full of colour
 try {
   await c.idle(); await c.choose('build/play/example.png'); assert.ok(await c.until('document.getElementById("note").textContent.startsWith("example.")', 5000)); await c.idle();
@@ -35,7 +36,7 @@ try {
   await set('t2', 'holiday'); await set('mono', true); await set('other', 'lines'); assert.ok((await text('size')).includes('32K'), await text('size'));
   const want = (await c.js(shown)).split(',').map(Number); await c.shot('build/title.png', true);
   await click('save'); const file = path.join(c.saved, 'example.bin'); for (let i = 0; i < 60 && !fs.existsSync(file); i++) await c.wait(100); await c.wait(100);
-  assert.equal(differences(await play(new Uint8Array(fs.readFileSync(file)), 20), want).wrong, 0, 'the cartridge starts on the title');
+  assert.equal(differences(await play(new Uint8Array(fs.readFileSync(file)), 50), want).wrong, 0, 'the cartridge starts on the title');
   // Playing: the title is mostly black and the picture is not
   await click('play'); assert.ok(await c.until('document.getElementById("msg").textContent==="Playing."', 15000), await text('msg'));
   const title = await settles((v) => v.lit > 0.05 && v.lit < 0.35 && v.colour > 20, 'the title plays');

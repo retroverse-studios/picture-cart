@@ -9,11 +9,12 @@ export const PALETTE = list(NTSC);
 export const PALETTES = { ntsc: PALETTE, pal: list(PAL) };
 
 // The two kinds of television. lines: in a frame. frames: in a second. pixel: how wide one of
-// the 160 positions across is, for a line one tall. top and under: how long the cartridge waits
-// above and below the picture, in 64 processor cycles.
+// the 160 positions across is, for a line one tall. The rest are how long to
+// wait above and below the picture, in 64 processor cycles: top and under in the kit, show in a cartridge.
+// They are chosen to end in the middle of a line, so that a few cycles more or less do no harm.
 export const TVS = {
-  ntsc: { lines: 262, frames: 60, pixel: 12 / 7, top: 43, under: 34 },
-  pal: { lines: 312, frames: 50, pixel: 2.08, top: 74, under: 63 },
+  ntsc: { lines: 262, frames: 60, pixel: 12 / 7, top: 43, under: 34, show: [44, 33] },
+  pal: { lines: 312, frames: 50, pixel: 2.08, top: 74, under: 63, show: [71, 65] },
 };
 // The hue on each that goes by the same name: grey, yellow, amber, orange, red and so on
 const PAL_HUES = [0, 2, 2, 4, 6, 8, 10, 12, 13, 11, 9, 7, 5, 3, 3, 2];

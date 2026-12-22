@@ -11,7 +11,7 @@ import { pool } from './pool.js';
 import { packProject, readProject } from './project.js';
 
 const $ = (id) => document.getElementById(id), KEYS = Object.keys(PAGE).filter((k) => k !== 'tv'), PLACE = ['zoom', 'x', 'y'];
-const CART = ['system', 'seconds', 'titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints', 'mono', 'other'];   // the settings of the whole cartridge
+const CART = ['system', 'seconds', 'between', 'titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints', 'mono', 'other'];   // the settings of the whole cartridge
 const CARD = ['c1', 'c2', 'c3', 'c4', 'clook', 'cbehind'];   // those of a message card
 const convert = pool($('converter').textContent);
 const canvasOf = (photo) => { const c = document.createElement('canvas'); c.width = photo.width; c.height = photo.height; c.getContext('2d').putImageData(new ImageData(photo.data, photo.width), 0, 0); return c; };
@@ -104,7 +104,7 @@ const banks = () => banksFor(list.length, options());
 // calm: with a Steady picture in place of each one that flickers
 async function cartridge(calm) {
   const { title, mono, other } = options(), calmer = { plain: 'steady', mono: 'steadyMono', lines: 'steadyLines', linesMono: 'steadyLinesMono' }, of = (name) => Promise.all(list.map((p) => version(p, (calm && calmer[name]) || name)));
-  const o = { tv: tv(), seconds: Number($('seconds').value), ...(title && { title: theTitle() }) }, none = Promise.resolve(null);
+  const o = { tv: tv(), seconds: Number($('seconds').value), between: $('between').value, ...(title && { title: theTitle() }) }, none = Promise.resolve(null);
   const [pics, m, x, xm] = await Promise.all([of('plain'), mono ? of('mono') : none, other ? of(other) : none, mono && other ? of(other + 'Mono') : none]);
   return buildCart(pics, { ...o, ...(m && { mono: m }), ...(x && { other: x }), ...(xm && { otherMono: xm }) });
 }
@@ -206,7 +206,7 @@ function arrange() {
   }));
   for (const p of list) if (!p.pic) refresh(p);
   $('strip').hidden = all.length < 2; $('earlier').parentElement.hidden = $('all').hidden = list.length < 2;
-  $('seconds').disabled = list.length < 2;
+  $('seconds').disabled = list.length < 2; $('between').disabled = list.length < 2 && !titled;
   $('earlier').disabled = onTitle || now === 0; $('later').disabled = onTitle || now === list.length - 1;
   $('titlebox').hidden = !titled;
   sizes(); { const p = list[now]; if (p.card) write(p.card, CARD); else write({ ...PAGE, ...p.look, ...place(p.photos[p.chosen]) }); } show();
@@ -289,7 +289,7 @@ addEventListener('beforeunload', (e) => { if (unsaved) e.preventDefault(); });
 
 for (const id of ['titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints']) $(id).addEventListener('input', () => { touched(); onTitle = $('titled').checked; if (id === 'titled') arrange(); else if (wrongLetter($('t1').value + $('t2').value + $('t3').value)) sizes(); else arrange(); });
 for (const id of ['mono', 'other']) $(id).addEventListener('input', () => { touched(); arrange(); });
-$('seconds').addEventListener('input', touched);
+for (const id of ['seconds', 'between']) $(id).addEventListener('input', touched);
 $('system').addEventListener('input', () => { touched(); for (const p of list) redo(p); arrange(); });
 
 // --- playing it ---

@@ -132,7 +132,8 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 
 <h3>3. The cartridge</h3>
 <div class="row"><label><span>Made for</span><select id="system"><option value="ntsc">NTSC (America)</option><option value="pal">PAL (Australia)</option></select></label>
-<label><span>Change the page</span><select id="seconds"><option value="3">Every 3 seconds</option><option value="5" selected>Every 5 seconds</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="0">Only with the joystick</option></select></label></div>
+<label><span>Change the page</span><select id="seconds"><option value="3">Every 3 seconds</option><option value="5" selected>Every 5 seconds</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="0">Only with the joystick</option></select></label>
+<label><span>Between pages</span><select id="between"><option value="cut">Change at once</option><option value="black">A moment of black</option><option value="curtains" selected>Curtains</option><option value="doors">Curtains from the middle</option><option value="slide">Slide up, slide down</option><option value="blind">A blind comes down</option><option value="any">A surprise each time</option></select></label></div>
 <label class="check"><input type="checkbox" id="titled"> Start with a title</label>
 <div class="row" id="titlebox" hidden>
 <label><span>First line</span><input type="text" id="t1" maxlength="10" value="MY" autocomplete="off" spellcheck="false"></label>
@@ -173,6 +174,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <h2>Making an album</h2>
 <p>Each photo you add becomes a page. Choose a layout to put up to four on one page. A layout takes one of the 16 places however many photos it holds, so it is the way to fit more in.</p>
 <p>A frame goes all round a Detailed or Steady picture and costs it nothing: the console has a colour to spare for the sides. A Full screen picture has no sides, so its frame is above and below. Captions go under the picture, in up to three short lines. A message card is a page of words, for "THEN CAME SAM" between two photos, or "HAPPY 21ST" at the end.</p>
+<p>Between pages, curtains can close over one and open on the next, in the colour of its frame. A page can also slide up out of the way, or a blind can come down over it. A Full screen picture has nothing to make curtains from, so it slides instead, or gets the blind.</p>
 <h2>Finishing it later</h2>
 <p>Save to finish later gives you a <code>.picturecart</code> file with your photos and every setting in it. Add it here again to go on. The photos inside are at most 1024 pixels across, and anyone you give the file to can see them.</p>
 <h2>A picture in your own game</h2>

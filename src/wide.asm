@@ -17,6 +17,17 @@
 ; 64 bytes left at the start of each page hold the program.
 
         include "names.asm"
+        include "move.asm"
+
+        MAC FROM
+        lda #TOP
+        sta from
+        ENDM
+        MAC SKIP        ; A lines
+        clc
+        adc #TOP
+        sta from
+        ENDM
 
 TOP     = 64            ; the number of the top line
 
@@ -89,7 +100,7 @@ Picture
         sta WSYNC
         lda #0
         sta VBLANK      ; the beam on
-        ldy #TOP
+        ldy from
         lda frame
         lsr
         bcs .odd
@@ -147,5 +158,24 @@ Place
         rts
 Fine0   .byte $10, $90  ; 1 to the left, or 7 to the right
 Fine1   .byte $00, $80  ; none, or 8 to the right
+
+        ORG $F500
+        STEP
+        ORG $F600
+        PICK
+        ORG $F700
+        COVER 1
+        ORG $F800
+        DRAW
+        ORG $F900
+; The playfield, a step at a time: curtains, then doors. A block is 4 pixels and there are
+; twelve of them to each half of the picture.
+Outer   .byte $F0,$F8,$FC,$FE,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF
+        .byte $F0,$F0,$F0,$F0,$F0,$F0,$F0,$F0,$F0,$F1,$F3,$F7
+Inner   .byte $00,$00,$00,$00,$00,$01,$03,$07,$0F,$1F,$3F,$7F
+        .byte $00,$80,$C0,$E0,$F0,$F8,$FC,$FE,$FF,$FF,$FF,$FF
+
+        ORG $FA00
+        ACROSS
 
         include "common.asm"

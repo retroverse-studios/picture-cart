@@ -42,5 +42,14 @@ mono    = $88           ; 1: the black and white version of each picture
 other   = $89           ; 1: its second version
 switch  = $8A           ; the console's other switches as they were
 long    = $8B           ; how many frames the button has been down
+shade   = $8C           ; how far the picture is covered: see move.asm
+way     = $8D           ; how it is being covered
+wanted  = $8E           ; the bank that should be showing
+shown   = $8F           ; the bank that is
+seed    = $F0           ; a random number
+before  = $F1           ; black lines above the picture, and below it, while it is covered
+after   = $F2
+dark    = $F3           ; not 0: covered completely
+from    = $F4           ; where in its tables the picture begins
 
         SEG CODE

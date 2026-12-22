@@ -4,7 +4,7 @@
 
 **[Open Picture Cart](https://picture-cart.retroverse.studio/)**
 
-A web page that turns photos into a cartridge file. Put one picture on it, or fill an album: up to 16 pages that change on a timer or with the joystick. A page can hold one photo or a layout of up to four, with a frame and a caption, and message cards go between them. Add a title screen, a black and white version for the TV TYPE switch, and scanlines or a steady version for the left difficulty switch. Play it in the page or save the file. Cartridges come for NTSC or PAL televisions. Your photos stay on your computer: there is no upload and no server. To go on another day, save the whole thing as a project file.
+A web page that turns photos into a cartridge file. Put one picture on it, or fill an album: up to 16 pages that change on a timer or with the joystick. A page can hold one photo or a layout of up to four, with a frame and a caption, and message cards go between them. Curtains close over one page and open on the next. Add a title screen, a black and white version for the TV TYPE switch, and scanlines or a steady version for the left difficulty switch. Play it in the page or save the file. Cartridges come for NTSC or PAL televisions. Your photos stay on your computer: there is no upload and no server. To go on another day, save the whole thing as a project file.
 
 | Type | Pixels | |
 | --- | --- | --- |
@@ -32,6 +32,7 @@ make share    # site/share.png, the picture links to the page show
 | --- | --- |
 | [`docs/spec.md`](docs/spec.md) | What it does, how, and what comes next |
 | [`src/common.asm`](src/common.asm) | The 6502 program every cartridge shares: TV timing, joystick, timer, changing banks |
+| [`src/move.asm`](src/move.asm) | What happens between pictures: curtains, a slide, a blind |
 | [`src/wide.asm`](src/wide.asm), [`steady.asm`](src/steady.asm), [`full.asm`](src/full.asm) | The three programs that draw a picture |
 | [`src/core/convert.js`](src/core/convert.js) | Photo to picture: cropping, choosing colours, placing dots |
 | [`src/core/cart.js`](src/core/cart.js) | Pictures to cartridge, and the preview |

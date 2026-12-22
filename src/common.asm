@@ -40,13 +40,17 @@ Start
         inx
         bne .clear
         dec stick       ; nothing pressed
+        dec shown       ; no bank yet, so the first Step goes to the right one
+        inc seed
+        lda #CLOSED
+        sta shade
         lda SWCHB
         sta switch
         lda #$48        ; take both settings from the switches
         jsr Flip
         lda First
         sta title       ; start on the title, if there is one
-        jsr Show        ; the right bank, whichever the console started in
+        jsr Show
 
 Frame
         lda #2
@@ -58,23 +62,30 @@ Frame
         lda #0
         sta WSYNC
         sta VSYNC
-TopWait lda #43         ; NTSC. The page writes in PAL's longer waits: 26 more lines at the
-        sta TIM64T      ; top and 24 at the bottom make 312
+TopWait lda #44         ; NTSC. The page writes in PAL's longer waits: more lines at the
+        sta TIM64T      ; top and the bottom make 312
         inc frame
         jsr Choose
+        jsr Step        ; may come back in another bank
         jsr Setup
+        jsr Cover
 .above  lda INTIM
         bne .above
         lda Mount       ; the colour at the sides of the picture. Setup made it black
         sta COLUPF
         sta COLUBK      ; and across the blank line above the picture
-        jsr Picture
+        jsr Draw
         lda #0          ; still at the left of the line after the picture
         sta COLUPF
         sta WSYNC       ; the kinds come back at different points in the line. Start level
         lda #2
         sta VBLANK
-EndWait lda #34
+        ldx after
+        beq EndWait
+.rest   sta WSYNC
+        dex
+        bne .rest
+EndWait lda #33
         sta TIM64T
 .under  lda INTIM
         bne .under
@@ -112,7 +123,7 @@ Choose
         sta switch
         txa
         jsr Flip
-        jmp Show
+        jmp Swap
 .sit    rts
 .same
         lda title
@@ -125,7 +136,7 @@ Choose
 .first  lda #0
         sta picture
         sta held
-        beq Show
+        jmp Show
 
 .show   lda hit
         and #$02
@@ -165,6 +176,7 @@ Press
         ora Time+1
         beq .stay       ; no timer
         lda held
+        ora shade       ; the time starts when the picture is uncovered
         bne .stay
         lda left
         bne .low
@@ -189,12 +201,19 @@ Press
 .mono   lda mono
         eor #1
         sta mono
-        bpl Show
+        bpl Swap
 .other  lda other
         eor #1
         sta other
 
-; Work out the bank and go to it.
+; Another version of the same picture: no need to cover it, unless it is covered already
+Swap
+        jsr Show
+        lda shade
+        bne .stay
+        stx shown
+        beq Switch
+; Work out which bank is wanted.
 Show
         lda Time
         sta left
@@ -202,7 +221,7 @@ Show
         sta left+1
         ldx #0
         lda title
-        bne Switch
+        bne .want
         lda picture
         ldx Others
         beq .a
@@ -215,8 +234,10 @@ Show
 .b      clc
         adc First
         tax
-Switch  lda $FFF8,x     ; the page writes in the address for the size of cartridge
+.want   stx wanted
 .stay   rts
+Switch  lda $FFF8,x     ; the page writes in the address for the size of cartridge
+        rts
 
 ; A: which switches to read, bit 3 TV TYPE and bit 6 LEFT DIFFICULTY. The first is off for
 ; black and white. The second is on for position A, which shows the other version.
@@ -248,6 +269,7 @@ Time    .word 0         ; how many frames each one stays; 0 for no timer
 First   .byte 0         ; 1 if the first bank is a title
 Monos   .byte 0         ; 1 if every picture has a black and white version
 Others  .byte 0         ; 1 if every picture has another version
+Style   .byte 0         ; what happens between pictures: see move.asm
 Mount   .byte 0         ; the colour beside the picture
 Sign    ds 3, 0         ; marks a 64K cartridge as one. Never run
 

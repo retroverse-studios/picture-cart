@@ -8,6 +8,18 @@
 ; The tables, 192 bytes each and bottom line first, are filled in by src/core/pack.js.
 
         include "names.asm"
+        include "move.asm"
+
+        MAC FROM
+        lda #191
+        sta from
+        ENDM
+        MAC SKIP        ; A lines
+        eor #$FF
+        sec
+        adc #191
+        sta from
+        ENDM
 
 PAPER   = $F000
 INK     = $F100
@@ -40,7 +52,7 @@ Picture
         sta WSYNC
         lda #0
         sta VBLANK
-        ldy #191
+        ldy from
         ldx INK,y
         lda PAPER,y
 .line   sta WSYNC
@@ -71,5 +83,11 @@ Picture
         sta PF1
         sta PF2
         rts
+
+        STEP
+        PICK
+        COVER 0         ; curtains become a slide here, and doors a blind
+        ACROSS
+        DRAW
 
         include "common.asm"

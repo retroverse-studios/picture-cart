@@ -14,6 +14,17 @@
 ; Build: node tools/build-kernel.mjs
 
         include "names.asm"
+        include "move.asm"
+
+        MAC FROM        ; Setup has set `pair` already
+        ENDM
+        MAC SKIP        ; A lines, in pairs
+        lsr
+        eor #$FF
+        sec
+        adc #PAIRS-1
+        sta pair
+        ENDM
 
 pair    = $90           ; which pair of lines is next, 95 at the top down to 0
 hold    = $91
@@ -147,5 +158,16 @@ Enter   ldy pair        ; 57
         sta GRP1
         sta GRP0
         rts
+
+        STEP
+        PICK
+        COVER 1
+        ACROSS
+        DRAW
+; The playfield, a step at a time: curtains, then doors. A block is 4 pixels and there are six
+; of them to each half of the picture.
+Outer   ds 24, $FF
+Inner   .byte $03,$03,$07,$07,$0F,$0F,$1F,$1F,$3F,$3F,$7F,$7F
+        .byte $03,$03,$83,$83,$C3,$C3,$E3,$E3,$F3,$F3,$FB,$FB
 
         include "common.asm"

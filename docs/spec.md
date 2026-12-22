@@ -17,8 +17,8 @@ Everything happens in the browser. The page is one file and sends nothing.
 | 5 | A title screen, options on the cartridge, and playing it in the page | Built |
 | 6 | PAL, projects to finish later, and a page that is quicker and safer to use | Built |
 | 7 | An album: pages with layouts, frames and captions, and message cards | Built |
-| 8 | Between the pages: curtains, slides, wipes and a black pause | Next |
-| 9 | An options screen on the cartridge, shuffle, static, and drawing the new picture over the old | Planned |
+| 8 | Between the pages: curtains, slides, a blind and a moment of black | Built |
+| 9 | An options screen on the cartridge, shuffle, static, and drawing the new picture over the old | Next |
 | 10 | Occasions: a 21st, a wedding anniversary, a new baby | Planned |
 
 ## Stage 1: one picture
@@ -97,9 +97,18 @@ The web page does the layout, the frames and the words. The cartridge shows the 
 - **Captions** go under the picture, drawn after converting so they stay sharp: up to three rows, 24 letters each on Detailed, 12 on Steady and 10 on Full screen. On a light frame a Detailed picture gets a black plate behind them, because its letters are lit half the time.
 - **Projects** are now version 2, which holds pages. Version 1 files still open.
 
-## Stages 8 to 10: the plan
+## Stage 8: between the pages
 
-- **Transitions.** Curtains open from the middle or from the sides, by widening the playfield over a Detailed or Steady picture. A picture slides in from the top or out at the top, or is uncovered from the bottom, by starting its tables late. Between pages there can be a black pause. None of this has been tried yet.
+- **The shade.** The program keeps two numbers, the bank showing and the bank wanted. While they differ, a third number grows, and the picture is covered a little more each frame. When it is covered the banks change, and the number shrinks. A push of the joystick part way through turns it round from where it is.
+- **Curtains**, from the sides or from the middle, are the playfield in front of the sprites, in the frame's colour: 12 steps on Detailed and 6 on Steady. A Full screen picture is the playfield, so it gets the slide or the blind.
+- **Slide**: the picture begins part way into its tables, and black lines follow it. **Blind**: black lines come first, and the picture begins at the line it has reached.
+- Covering takes 24 frames, with 8 of black, and uncovering is the same backwards: about a second in all. A page's time counts from when it is uncovered.
+- Changing to black and white or to the second option is still immediate.
+- [`src/move.asm`](../src/move.asm) is in pieces, because on a Detailed picture the only room is in the 64-byte gaps between tables. The build stops if a piece does not fit its gap.
+- [`test/move.test.mjs`](../test/move.test.mjs) compares every frame of every change, on each type of picture and both kinds of TV, with a drawing of what it should be.
+
+## Stages 9 and 10: the plan
+
 - **Drawing over the old picture** looks possible for Detailed. Steady has no time in a line to stop part way.
 - **Static** between pages would take one bank, and has to be slow and soft.
 - **Options screen.** Order (as arranged or shuffled), what happens between pages, and how long each stays, set with the joystick. The web page chooses the starting settings. It will probably take a bank.

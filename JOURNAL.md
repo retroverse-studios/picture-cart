@@ -107,3 +107,11 @@ Michael asked for ways to make a cartridge of many pictures fun: "make a memory 
 A frame drawn into the picture would use up one of the two colours on every line. The model noticed that the black at the sides of a picture is the playfield, which has a colour of its own that nothing was using. One byte in each bank and a few instructions turned it into a frame all the way round, for free. Those few instructions pushed the PAL cartridge over by a line, and its waits had to be set again.
 
 Captions on a white frame could hardly be read on a Detailed picture. They now sit on a black plate.
+
+### 18. Curtains
+
+Michael had asked whether pictures could grow from the centre out, slide, or fade, and liked the sound of curtains. Four ways went in, with a moment of black, a straight cut and "a surprise each time".
+
+The curtains take the frame's colour. That was not planned: the side of the screen and the curtain are the same playfield, so they could not be two colours, and it looks better than black.
+
+The program is spread through gaps of 64 bytes between the picture tables. One piece was too long and wrote over the first lines of a table. A check added a few minutes earlier stopped the build. The extra work each frame also left the waits above and below the picture ending almost on the edge of a line, so that some frames had 263 lines. The first fix for that, in the last session, had been to try numbers until one worked. This time they were worked out, to end in the middle of a line.

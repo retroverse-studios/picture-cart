@@ -39,7 +39,7 @@ try {
   await set('kind', 'full'); await click('earlier'); await click('earlier'); await c.idle();
   const first3 = (await c.js(shown)).split(',').map(Number); await c.shot('build/page.png', true);
   await click('save'); const many = new Uint8Array(await arrives('pictures.bin'));
-  assert.equal(many.length, 16384); assert.equal(differences(await play(many, 30), first3).wrong, 0, 'the picture moved to the front shows first');
+  assert.equal(many.length, 16384); assert.equal(differences(await play(many, 50), first3).wrong, 0, 'the picture moved to the front shows first');
   await click('all'); assert.ok(await c.until('document.getElementById("msg").textContent.startsWith("Every page")', 5000)); await c.idle();
   await click('remove'); await click('remove'); assert.equal(await c.js('document.getElementById("strip").children.length'), 1);
   // The flicker, on and off
@@ -66,7 +66,7 @@ try {
   await c.js('document.getElementById("split").focus()'); await c.key('ArrowRight', 'ArrowRight', 39, 20); assert.equal(await at(), 65); await c.key('Home', 'Home', 36, 20); assert.equal(await at(), 0);
   // PAL: a file that says so, 312 lines, and the colours of the preview
   await click('all'); await set('kind', 'steady'); await click('earlier'); await set('system', 'pal'); const pal = (await c.js(shown)).split(',').map(Number);
-  await click('save'); const palRom = new Uint8Array(await arrives('pictures (PAL).bin')), seenPal = await play(palRom, 20, null, null, 'pal');
+  await click('save'); const palRom = new Uint8Array(await arrives('pictures (PAL).bin')), seenPal = await play(palRom, 50, null, null, 'pal');
   assert.equal(differences(seenPal, pal).wrong, 0, 'the PAL cartridge shows the preview'); assert.deepEqual([...new Set(seenPal.syncs.slice(3))], [312]);
   // A project saved, and opened on a fresh page, gives the same cartridge
   await click('project'); await arrives('pictures.picturecart'); fs.copyFileSync(saved('pictures.picturecart'), 'build/pictures.picturecart');
@@ -101,9 +101,9 @@ try {
     for (const type of ['mousePressed', 'mouseReleased']) await book.send('Input.dispatchMouseEvent', { type, x: spotOf[0], y: spotOf[1], button: 'left', clickCount: 1 });
     assert.equal(await book.js('document.getElementById("slots").children[0].getAttribute("aria-pressed")'), 'true'); await put('zoom', '3'); assert.notEqual(await book.js(shown), framed); await put('zoom', '1'); assert.equal(await book.js(shown), framed);
     await press('addcard'); await book.idle(); assert.equal(await one('note'), 'A message card.'); await put('c2', '21st'); await put('c3', 'love, mum'); assert.ok((await one('size')).includes("can't draw ,")); await put('c3', 'love mum'); const card = (await book.js(shown)).split(',').map(Number); await book.shot('build/card.png', true);
-    await press('earlier'); await press('save'); const albumFile = path.join(book.saved, 'pictures.bin'); for (let i = 0; i < 60 && !fs.existsSync(albumFile); i++) await c.wait(100); await c.wait(100);
-    const album = new Uint8Array(fs.readFileSync(albumFile)); assert.equal(album.length, 8192); assert.equal(differences(await play(album, 20), card).wrong, 0, 'the card shows first');
-    let page2; await play(album, 40, (b, n, f) => { b.getJoystick0().getRight().toggle(n > 20 && n < 26); if (n === 35) page2 = f; }); assert.ok(differences(page2, framed.split(',').map(Number)).wrong <= 1, 'then the framed page');
+    await put('between', 'doors'); await press('earlier'); await press('save'); const albumFile = path.join(book.saved, 'pictures.bin'); for (let i = 0; i < 60 && !fs.existsSync(albumFile); i++) await c.wait(100); await c.wait(100);
+    const album = new Uint8Array(fs.readFileSync(albumFile)); assert.equal(album.length, 8192); assert.equal(differences(await play(album, 50), card).wrong, 0, 'the card shows first');
+    let page2; await play(album, 150, (b, n, f) => { b.getJoystick0().getRight().toggle(n > 50 && n < 56); if (n === 145) page2 = f; }); assert.ok(differences(page2, framed.split(',').map(Number)).wrong <= 1, 'then the framed page');
     await press('project'); const file2 = path.join(book.saved, 'pictures.picturecart'); for (let i = 0; i < 60 && !fs.existsSync(file2); i++) await c.wait(100); await c.wait(100); fs.copyFileSync(file2, 'build/album.picturecart');
     await book.js('window.onbeforeunload=null'); const third = await chrome(pathToFileURL(path.resolve('site/index.html')).href);
     try { await third.idle(); await third.choose('build/album.picturecart'); assert.ok(await third.until('document.getElementById("strip").children.length===2', 8000)); await third.idle(); await third.js('document.getElementById("save").click()'); const f = path.join(third.saved, 'pictures.bin'); for (let i = 0; i < 60 && !fs.existsSync(f); i++) await c.wait(100); await c.wait(100); assert.deepEqual(new Uint8Array(fs.readFileSync(f)), album, 'the saved album makes the same cartridge'); assert.deepEqual(third.errors, []); } finally { await third.close(); }

@@ -16,6 +16,8 @@ export const KINDS = {
   steady: { wide: 48, dot: 1, left: 56, duty: 1 },
   full: { wide: 40, dot: 4, left: 0, duty: 1 },
 };
+// From one picture to the next: at once, a moment of black, curtains, doors, a slide, a blind, or any of the last four
+export const BETWEEN = ['cut', 'black', 'curtains', 'doors', 'slide', 'blind', 'any'];
 export const MOST = 16;                                    // banks on one cartridge, each with one picture
 
 // The sizes of cartridge: how many 4K banks, and the first bank-switch address.
@@ -37,10 +39,12 @@ export const banksFor = (count, { title, mono, other }) => (title ? 1 : 0) + cou
 //   mono      black and white versions of the pictures, in the same order
 //   other     second versions (steady, or with scanlines); otherMono, those in black and white
 //   seconds   how long each picture stays, 0 for joystick only
+//   between   what happens from one picture to the next, one of BETWEEN
 //   tv        'ntsc' or 'pal'. The pictures have to have been made for it
-export function buildCart(pics, { title, mono, other, otherMono, seconds = 0, tv = 'ntsc' } = {}) {
+export function buildCart(pics, { title, mono, other, otherMono, seconds = 0, between = 'cut', tv = 'ntsc' } = {}) {
   const all = [...(title ? [title] : []), ...pics.flatMap((p, i) => [p, ...(mono ? [mono[i]] : []), ...(other ? [other[i]] : []), ...(other && mono ? [otherMono[i]] : [])])];
   if (!pics.length || all.length > MOST) throw new Error(`1 to ${MOST} banks, not ${all.length}`);
+  if (!BETWEEN.includes(between)) throw new Error('no such change: ' + between);
   if (all.some((p) => (p.tv ?? 'ntsc') !== tv)) throw new Error('a picture was made for the other kind of TV');
   const { banks, hot } = sizeFor(all.length), out = new Uint8Array(banks * 4096), time = pics.length > 1 ? Math.round(seconds * TVS[tv].frames) : 0, made = all.map(bankOf);
   for (let b = 0; b < banks; b++) {
@@ -48,8 +52,9 @@ export function buildCart(pics, { title, mono, other, otherMono, seconds = 0, tv
     out.set(rom, b * 4096);
     const put = (a, ...v) => out.set(v, b * 4096 + a);
     put(at.Switch + 1, hot & 255, hot >> 8);
-    put(at.TopWait + 1, TVS[tv].top); put(at.EndWait + 1, TVS[tv].under); put(at.Press + 1, 2 * TVS[tv].frames);
+    put(at.TopWait + 1, TVS[tv].show[0]); put(at.EndWait + 1, TVS[tv].show[1]); put(at.Press + 1, 2 * TVS[tv].frames);
     put(at.Mount, made[b % made.length].mount);
+    put(at.Style, all.length > 1 && (title || pics.length > 1) ? BETWEEN.indexOf(between) : 0);
     put(at.Count, pics.length);
     put(at.Time, time & 255, time >> 8);
     put(at.First, title ? 1 : 0); put(at.Monos, mono ? 1 : 0); put(at.Others, other ? 1 : 0);
