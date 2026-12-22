@@ -9,7 +9,7 @@ import { differences, play } from './emulator.mjs';
 import { basic, game } from './game.mjs';
 
 const c = await chrome(pathToFileURL(path.resolve('site/index.html')).href), shown = 'Array.from(document.getElementById("tv").getContext("2d").getImageData(0,0,160,192).data).join()';
-const set = (id, value) => c.js(`(()=>{const e=document.getElementById('${id}'),v=${JSON.stringify(value)};if(typeof v==='boolean')e.checked=v;else e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})()`);
+const set = (id, value) => c.js(`(()=>{const e=document.getElementById('${id}'),v=${JSON.stringify(value)};if(typeof v==='boolean')e.checked=v;else e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})()`).then(() => c.idle());
 const click = (id) => c.js(`document.getElementById('${id}').click()`), text = (id) => c.js(`document.getElementById('${id}').textContent`);
 // How colourful the emulator's screen is and how much of it is lit, from a real screenshot of it
 async function live() {
@@ -53,7 +53,7 @@ try {
   await click('play'); assert.equal(await c.js('document.getElementById("flash").open'), false, 'until the flashing is agreed to'); assert.ok(await c.until('document.getElementById("msg").textContent==="Playing."', 15000)); await click('koff'); await set('kind', 'full');
   await set('titled', false); assert.equal(await c.js('document.getElementById("strip").hidden'), true);
   // The picture for a game: a file that batari Basic builds with Catch the coin, showing what the page showed
-  await set('kind', 'steady'); const wholeSize = await text('kitsize'); await set('tall', '96'); assert.notEqual(await text('kitsize'), wholeSize); assert.ok((await text('note')).includes('96 pixels')); await set('kitname', 'Our Boat!'); await click('kit'); const kit = path.join(c.saved, 'our_boat.bas'); for (let i = 0; i < 60 && !fs.existsSync(kit); i++) await c.wait(100); await c.wait(100);
+  await set('kind', 'steady'); const wholeSize = await text('kitsize'); await set('tall', '96'); assert.notEqual(await text('kitsize'), wholeSize); assert.ok((await text('note')).includes('96 pixels')); await set('kitname', 'Our Boat!'); await click('kit'); await c.idle(); const kit = path.join(c.saved, 'our_boat.bas'); for (let i = 0; i < 60 && !fs.existsSync(kit); i++) await c.wait(100); await c.wait(100);
   assert.ok((await text('kitnote')).includes('gosub show_our_boat')); const steady = (await c.js(shown)).split(',').map(Number);
   const { rom } = basic(game().replace('\nmain\n', '\n gosub show_our_boat\n\nmain\n') + '\n' + fs.readFileSync(kit, 'utf8')); assert.equal(differences(await play(rom, 20), steady).wrong, 0, 'the picture in a game');
   await set('kind', 'wide'); await click('kit'); await c.wait(200); assert.ok((await text('kitnote')).startsWith('Saved as Steady'));

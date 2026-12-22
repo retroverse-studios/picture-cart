@@ -4,7 +4,7 @@
 
 **[Open Picture Cart](https://picture-cart.retroverse.studio/)**
 
-A web page that turns photos into a cartridge file. Put one picture on it, or up to 16 that change on a timer or with the joystick. Add a title screen, a black and white version for the TV TYPE switch, and scanlines or a steady version for the left difficulty switch. Play it in the page or save the file. Your photos stay on your computer: there is no upload and no server.
+A web page that turns photos into a cartridge file. Put one picture on it, or up to 16 that change on a timer or with the joystick. Add a title screen, a black and white version for the TV TYPE switch, and scanlines or a steady version for the left difficulty switch. Play it in the page or save the file. Cartridges come for NTSC or PAL televisions. Your photos stay on your computer: there is no upload and no server. To go on another day, save the whole thing as a project file.
 
 | Type | Pixels | |
 | --- | --- | --- |
@@ -25,6 +25,7 @@ make          # site/index.html, the whole tool in one file
 make test     # runs cartridges in an emulator, then tries the page in Chrome
 make serve    # http://localhost:8602
 make kernel   # after a change to a src/*.asm file
+make share    # site/share.png, the picture links to the page show
 ```
 
 | Path | What it is |
@@ -39,6 +40,8 @@ make kernel   # after a change to a src/*.asm file
 | [`src/kit.asm`](src/kit.asm), [`src/core/kit.js`](src/core/kit.js) | A picture as source code for another game |
 | [`games/catch.bas`](games/catch.bas) | Catch the coin, from [Cartwright](https://github.com/retroverse-studios/cartwright), copied here under MIT by its author. The tests give it a title picture. `node tools/game.mjs` builds that as `build/catch.bin` |
 | [`src/player.js`](src/player.js), [`src/worker.js`](src/worker.js) | The emulator in the page |
+| [`src/pool.js`](src/pool.js), [`src/converter.js`](src/converter.js) | Converts photos in the background, so the page does not freeze |
+| [`src/project.js`](src/project.js) | Saves a cartridge to finish later: photos and settings in one `.picturecart` file |
 | [`src/app.js`](src/app.js), [`page/page.html`](page/page.html) | The page |
 | [`test/`](test/), [`tools/`](tools/) | The checks, and the scripts that build things |
 | [`JOURNAL.md`](JOURNAL.md) | What was asked, tried and decided |
@@ -55,7 +58,7 @@ Others whose work this rests on:
 
 - The 48-pixel picture, made by drawing both sprites three times and changing them as they are drawn, is a long-standing technique among 2600 programmers. Andrew Davie, Eckhard Stolberg and Thomas Jentzsch are the names the Optimizer credits for its own version, and Davie's Interleaved ChronoColour (2003) showed how far pictures on this machine can go.
 - Steve Wright's *Stella Programmer's Guide* and Andrew Towers' notes on the TIA explain the hardware.
-- [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner (MIT) supplies the NTSC colours and the emulator that the page and the tests use, and [dasm](https://dasm-assembler.github.io/) assembles the program.
+- [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner (MIT) supplies the NTSC and PAL colours and the emulator that the page and the tests use, and [dasm](https://dasm-assembler.github.io/) assembles the program.
 - The tests build Catch the coin with [batari-basic](https://www.npmjs.com/package/batari-basic) by Haroldo O. Pinheiro (GPL-3.0), which carries batari Basic by Fred Quimby and contributors. It is not part of the page.
 - The dots are spread with Floyd and Steinberg's error diffusion or a Bayer pattern, and colours are compared in Björn Ottosson's Oklab.
 - [Dithertron](https://8bitworkshop.com/dithertron/) by Steven Hugg turns pictures into graphics for many old machines, and Nick Bild built a [2600 photo frame](https://hackaday.io/project/202729-atari-2600-digital-photo-frame) around a Raspberry Pi Pico.

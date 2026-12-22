@@ -1,6 +1,7 @@
 // The title screen: words in big letters, as a full-screen picture of 40 blocks by 192 lines.
 // The letters come from Title Cart, our tool for giving old games a title.
 import { LINES } from './cart.js';
+import { colourOn } from './palette.js';
 
 const WIDE = [
   '.###. ####. .#### ####. ##### ##### .#### #...# ### ...## #...# #.... #...# #...# .###. ####. .###. ####. .#### ##### #...# #...# #...# #...# #...# ##### .###. .#. ####. ####. #..#. ##### .###. ##### .###. .###.',
@@ -27,19 +28,19 @@ export const wrongLetter = (text) => [...text.toUpperCase()].find((c) => !THIN[c
 
 // lines: one or two lines of title. small: lines to go under it. behind: the colours fill the
 // screen and the letters are black, instead of coloured letters on black.
-export function titlePicture({ lines, small = [], look = 'Sunset', behind = false }) {
-  const pic = { kind: 'full', wide: 40, ink: new Uint8Array(LINES), paper: new Uint8Array(LINES), bits: new Uint8Array(LINES * 40), lines: LINES, top: 0 };
+export function titlePicture({ lines, small = [], look = 'Sunset', behind = false, tv = 'ntsc' }) {
+  const pic = { kind: 'full', tv, wide: 40, ink: new Uint8Array(LINES), paper: new Uint8Array(LINES), bits: new Uint8Array(LINES * 40), lines: LINES, top: 0 };
   const up = (l) => l.toUpperCase().trim().slice(0, LETTERS), big = lines.map(up).filter(Boolean), under = small.map(up).filter(Boolean);
   const font = big.every((l) => [...l].every((c) => BIG[c]) && join(l, BIG)[0].length <= 40) ? BIG : THIN;
   const rows = [...big.map((l) => ({ l, font, tall: big.length > 1 ? 8 : 14, gap: 10 })), ...under.map((l, i) => ({ l, font: THIN, tall: i ? 4 : 5, gap: i ? 7 : 12, small: true }))];
   rows.forEach((r, i) => { if (!i) r.gap = 0; });
   let y = Math.max(0, (LINES - rows.reduce((n, r) => n + r.gap + r.tall * 5, 0)) >> 1);
-  const ramp = (at) => LOOKS[look][Math.min(9, Math.floor(at * 10))];
+  const ramp = (at) => colourOn(tv, LOOKS[look][Math.min(9, Math.floor(at * 10))]);
   if (behind) for (let i = 0; i < LINES; i++) pic.paper[i] = ramp(i / LINES);
   for (const { l, font: f, tall, gap, small: s } of rows) {
     y += gap; const p = join(l, f), left = (40 - p[0].length) >> 1;
     for (let k = 0; k < tall * 5; k++, y++) {
-      if (!behind) pic.ink[y] = s ? 10 : ramp(k / (tall * 5));
+      if (!behind) pic.ink[y] = s ? colourOn(tv, 10) : ramp(k / (tall * 5));
       [...p[Math.floor(k / tall)]].forEach((c, x) => { if (c === '#') pic.bits[y * 40 + left + x] = 1; });
     }
   }

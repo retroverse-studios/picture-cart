@@ -3,6 +3,7 @@
 import { LINES } from './cart.js';
 import { KIT } from './kernels.js';
 import { PACK } from './pack.js';
+import { TVS } from './palette.js';
 
 const hex = (v) => '$' + v.toString(16).toUpperCase().padStart(2, '0');
 export const kitName = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+/, '').slice(0, 16).replace(/_+$/, '') || 'picture';
@@ -42,7 +43,7 @@ export function buildKit(pic, name, basic) {
   const at = Object.fromEntries(tables.map((t, i) => [t, i * whole])), rom = new Uint8Array(tables.length * whole);
   PACK[pic.kind](rom, at, low);
   const own = (label) => `pic_${id}_${label}`, ram = basic ? { pair: 'temp1', hold: 'temp2', seen: 'temp3' } : { pair: 'PICTURE_RAM', hold: 'PICTURE_RAM+1', seen: 'PICTURE_RAM+2' };
-  const { code, labels, tight } = KIT[pic.kind], names = new Set([...labels, ...tables]), number = { HALF: tall / 2, ALL: tall, ABOVE: top - 1, BELOW: below };
+  const { code, labels, tight } = KIT[pic.kind], names = new Set([...labels, ...tables]), wait = TVS[pic.tv ?? 'ntsc'], number = { TOPWAIT: wait.top, ENDWAIT: wait.under, HALF: tall / 2, ALL: tall, ABOVE: top - 1, BELOW: below };
   const leave = new Set([basic ? 'ASM' : 'BASIC', ...(top ? [] : ['TOP']), ...(below ? [] : ['BOTTOM'])]);
   const lines = code.filter((l) => !leave.has(l.match(/;(\w+)$/)?.[1])).map((l) => l.replace(/;\w+$/, '').trimEnd().replace(/\.?\b[A-Za-z]\w*/g, (w) => ram[w] ?? number[w] ?? (names.has(w) ? own(w.replace('.', '')) : w)));
   const page = (n) => [` if (<*) > ${256 - n}`, ' align 256', ' endif'];   // move to the next page if n bytes would cross into it
@@ -53,7 +54,7 @@ export function buildKit(pic, name, basic) {
   });
   const about = [
     `Picture "${id}", made with Picture Cart: https://picture-cart.retroverse.studio`,
-    'Shows the picture until the button or RESET is pressed, then returns. NTSC, any 4K bank.',
+    `Shows the picture until the button or RESET is pressed, then returns. ${(pic.tv ?? 'ntsc').toUpperCase()}, any 4K bank.`,
     `Uses up to ${kitSize(pic, basic)} bytes of the cartridge and ${basic ? 'temp1 to temp3' : 'three bytes of RAM'}.`,
     'The program part is MIT licensed, copyright (c) 2026 Michael Borck. The picture is yours.',
   ];

@@ -15,6 +15,7 @@ Everything happens in the browser. The page is one file and sends nothing.
 | 3 | Game kit: a picture as assembly files that a game can call for a title or cutaway screen | Built |
 | 4 | 96-wide pictures, which flicker, and 40-wide full-screen ones | Built |
 | 5 | A title screen, options on the cartridge, and playing it in the page | Built |
+| 6 | PAL, projects to finish later, and a page that is quicker and safer to use | Built |
 
 ## Stage 1: one picture
 
@@ -72,11 +73,16 @@ The pair is chosen mostly from the photo, with a quarter of the error passed dow
 - **Every switch has a joystick move.** TV TYPE is up, left difficulty is down, RESET is the button held for two seconds. Flipping a switch sets the option, so whichever moved last wins.
 - **Playing.** 6502.ts runs the cartridge in the page, with buttons for the switches.
 
+## Stage 6: after an audit
+
+- **Flashing.** A cartridge that flickers asks before it plays in the page, and offers to play without. The cartridge that is saved does not change.
+- **Converting in the background.** Workers do it, so a slider does not hold the page up. Only the newest setting is converted.
+- **On a phone** a small preview stays at the top while the settings are changed, and there are buttons for the joystick.
+- **Position** is set by dragging the preview, or with two sliders.
+- **Projects.** A `.picturecart` file is JSON: every setting, and each photo as a PNG of at most 1024 pixels. Settings in it that the page would not allow are put back to the usual ones. Opened beside pictures already on the page, it adds to them.
+- **PAL.** 312 lines, 50 frames a second, 25 more black lines above the picture and below it. PAL has 13 hues and four copies of grey, in an order of its own, so a picture is converted for one system or the other. A dot is 2.08 lines wide, not 1.71. The program is the same: the page writes in the waits and the times. Game kits come for either.
+
 ## Not planned
 
 - An ARM chip in the cartridge.
 - Accounts, uploads or a server.
-
-## Open questions
-
-- PAL colours and timing.

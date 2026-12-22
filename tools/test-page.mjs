@@ -22,11 +22,11 @@ fs.writeFileSync('build/not-a-photo.png', 'hello');
 
 const c = await chrome(pathToFileURL(path.resolve('site/index.html')).href), shown = 'Array.from(document.getElementById("tv").getContext("2d").getImageData(0,0,160,192).data).join()';
 try {
-  await c.wait(200);
+  await c.idle();
   const first = await c.js(shown);
   await c.choose('build/test photo.png');
-  assert.ok(await c.until('document.getElementById("note").textContent.startsWith("test photo")', 5000), 'the photo opens');
-  const set = async (id, value) => { await c.js(`(()=>{const e=document.getElementById('${id}');e.value='${value}';e.dispatchEvent(new Event('input',{bubbles:true}));return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})()`); };
+  assert.ok(await c.until('document.getElementById("note").textContent.startsWith("test photo")', 5000), 'the photo opens'); await c.idle();
+  const set = async (id, value) => { await c.js(`(()=>{const e=document.getElementById('${id}');e.value='${value}';e.dispatchEvent(new Event('input',{bubbles:true}));return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})()`); await c.idle(); };
   let last = await c.js(shown); assert.notEqual(last, first);
   for (const [id, value] of [['kind', 'steady'], ['kind', 'full'], ['kind', 'wide'], ['shape', 'stretch'], ['shape', 'photo'], ['shape', 'square'], ['zoom', '2'], ['x', '0.9'], ['y', '0.1'], ['colours', '0'], ['colours', 'all'], ['dither', 'pattern'], ['dither', 'none'], ['dither', 'spread'], ['shrink', 'crisp'], ['brightness', '0.3'], ['contrast', '0.4'], ['colour', '0.3'], ['sharpen', '2']]) {
     await set(id, value);
@@ -40,13 +40,13 @@ try {
   await click('save'); const rom = new Uint8Array(await arrives('test photo.bin'));
   assert.equal(rom.length, 4096); assert.equal(differences(await play(rom, 30), want).wrong, 0, 'the saved cartridge shows the preview');
   // More pictures
-  for (const [f, n] of [['build/second.png', 2], ['build/4k.png', 3]]) { await c.choose(f); assert.ok(await c.until(`document.getElementById('strip').children.length===${n}&&document.getElementById('size').textContent.startsWith('${n} ')`, 8000), f + ' is added'); }
+  for (const [f, n] of [['build/second.png', 2], ['build/4k.png', 3]]) { await c.choose(f); assert.ok(await c.until(`document.getElementById('strip').children.length===${n}&&document.getElementById('size').textContent.startsWith('${n} ')`, 8000), f + ' is added'); await c.idle(); }
   assert.ok((await c.js('document.getElementById("size").textContent')).includes('16K'));
-  await set('kind', 'full'); await click('earlier'); await click('earlier'); await c.wait(300);
+  await set('kind', 'full'); await click('earlier'); await click('earlier'); await c.idle();
   const first3 = (await c.js(shown)).split(',').map(Number); await c.shot('build/page.png', true);
   await click('save'); const many = new Uint8Array(await arrives('pictures.bin'));
   assert.equal(many.length, 16384); assert.equal(differences(await play(many, 30), first3).wrong, 0, 'the picture moved to the front shows first');
-  await click('all'); assert.ok(await c.until('document.getElementById("msg").textContent.startsWith("Every picture")', 5000));
+  await click('all'); assert.ok(await c.until('document.getElementById("msg").textContent.startsWith("Every picture")', 5000)); await c.idle();
   await click('remove'); await click('remove'); assert.equal(await c.js('document.getElementById("strip").children.length'), 1);
   // The flicker, on and off
   await set('kind', 'wide'); assert.equal(await c.js('document.getElementById("flickbox").hidden'), false);
@@ -54,12 +54,44 @@ try {
   await click('flick'); await c.wait(150); const still = await c.js(shown); await c.wait(150); assert.equal(await c.js(shown), still);
   await c.choose('build/not-a-photo.png');
   assert.ok(await c.until('document.getElementById("msg").textContent.includes("could not read")', 5000), 'a file that is not a photo gets a message');
-  await c.js('document.getElementById("reset").click()'); await c.wait(200); assert.equal(await c.js('document.getElementById("shape").value'), 'fill');
+  await c.js('document.getElementById("reset").click()'); await c.idle(); assert.equal(await c.js('document.getElementById("shape").value'), 'fill');
+  // Moving a slider quickly: the page answers at once, and ends on the picture for the last place
+  await c.choose('build/4k.png'); assert.ok(await c.until('document.getElementById("note").textContent.startsWith("4k")', 5000)); await c.idle();
+  const slow = await c.js(`(async()=>{const e=document.getElementById('brightness');let most=0;for(let i=1;i<=20;i++){const t=performance.now();e.value=i/50;e.dispatchEvent(new Event('input',{bubbles:true}));most=Math.max(most,performance.now()-t);await new Promise(r=>setTimeout(r,16))}return most})()`);
+  await c.idle(); const moved = await c.js(shown); await set('brightness', '0.2'); await set('brightness', '0.4'); assert.equal(await c.js(shown), moved, 'the last place of the slider wins'); console.log(`A slider step holds the page for ${slow.toFixed(0)} ms at most.`); await set('brightness', '0');
+  // Dragging the preview moves the photo
+  const mouse = (type, x, y) => c.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+  const [mx, my] = await c.js(`(()=>{const t=document.getElementById('tv');t.scrollIntoView({block:'center'});const r=t.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`), before = await c.js(shown);
+  await mouse('mousePressed', mx, my); await mouse('mouseMoved', mx + 20, my); await mouse('mouseMoved', mx + 40, my); await mouse('mouseReleased', mx + 40, my); await c.idle();
+  assert.ok(await c.js('Number(document.getElementById("x").value)') < 0.5, 'to the right shows more of the left'); assert.notEqual(await c.js(shown), before);
+  // PAL: a file that says so, 312 lines, and the colours of the preview
+  await click('all'); await set('kind', 'steady'); await click('earlier'); await set('system', 'pal'); const pal = (await c.js(shown)).split(',').map(Number);
+  await click('save'); const palRom = new Uint8Array(await arrives('pictures (PAL).bin')), seenPal = await play(palRom, 20, null, null, 'pal');
+  assert.equal(differences(seenPal, pal).wrong, 0, 'the PAL cartridge shows the preview'); assert.deepEqual([...new Set(seenPal.syncs.slice(3))], [312]);
+  // A project saved, and opened on a fresh page, gives the same cartridge
+  await click('project'); await arrives('pictures.picturecart'); fs.copyFileSync(saved('pictures.picturecart'), 'build/pictures.picturecart');
+  const leaving = () => c.js(`(()=>{const e=new Event('beforeunload',{cancelable:true});return !dispatchEvent(e)})()`);
+  assert.equal(await leaving(), false, 'saved, so no warning'); await set('contrast', '0.1'); assert.equal(await leaving(), true, 'a change since: a warning'); await set('contrast', '0');
+  const other = await chrome(pathToFileURL(path.resolve('site/index.html')).href);
+  try {
+    assert.equal(await other.js(`(()=>{const e=new Event('beforeunload',{cancelable:true});return !dispatchEvent(e)})()`), false, 'nothing to lose yet');
+    await other.choose('build/pictures.picturecart'); assert.ok(await other.until('document.getElementById("strip").children.length===2', 8000), 'the project opens'); await other.idle();
+    assert.equal(await other.js('document.getElementById("system").value'), 'pal');
+    await other.js('document.getElementById("save").click()'); const again = path.join(other.saved, 'pictures (PAL).bin'); for (let i = 0; i < 60 && !fs.existsSync(again); i++) await c.wait(100); await c.wait(100);
+    assert.deepEqual(new Uint8Array(fs.readFileSync(again)), palRom, 'and makes the same cartridge');
+    fs.writeFileSync('build/bad.picturecart', JSON.stringify({ form: 'picture-cart', version: 1, cart: { system: 'x' }, pictures: [{ name: '<b>odd</b>', look: { kind: 'nonsense', zoom: 1e9, colours: '99' }, png: fs.readFileSync('build/second.png').toString('base64') }] }));
+    await other.choose('build/bad.picturecart'); assert.ok(await other.until('document.getElementById("strip").children.length===3', 5000)); await other.idle();
+    assert.deepEqual(await other.js('["kind","zoom","colours","system"].map((i)=>document.getElementById(i).value)'), ['wide', '6', 'all', 'pal'], 'settings that make no sense are put right');
+    fs.writeFileSync('build/broken.picturecart', 'hello'); await other.choose('build/broken.picturecart'); assert.ok(await other.until('document.getElementById("msg").textContent.includes("could not open")', 5000));
+    assert.deepEqual(other.errors, []);
+  } finally { await other.close(); }
   assert.deepEqual(await c.js(`[...document.querySelectorAll('input,select')].filter((e) => ![...e.labels].some((l) => l.textContent.trim())).map((e) => e.id)`), [], 'every control has a name');
   assert.deepEqual(c.asked.filter((u) => /^(https?|wss?):/.test(u)), [], 'nothing is asked of the network');
   assert.deepEqual(c.errors, [], 'no errors');
   assert.ok(await c.js('fetch("https://example.com/").then(()=>false,()=>true)'), 'the page may not send anything');
   await c.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 800, deviceScaleFactor: 1, mobile: true }); await c.wait(300); await c.shot('build/phone.png', true);
+  await c.js('document.getElementById("kind").scrollIntoView({block:"center"})'); assert.ok(await c.until('!document.getElementById("mini").hidden&&document.getElementById("mini").offsetHeight>0', 3000), 'a small preview stays in view'); await c.shot('build/phone-look.png');
+  await c.js('scrollTo(0,0)'); assert.ok(await c.until('document.getElementById("mini").hidden', 3000), 'and goes when the preview is back');
   assert.ok(await c.js('document.documentElement.scrollWidth <= 375'), 'fits a phone'); 
   console.log('The page passes.');
 } finally { await c.close(); }

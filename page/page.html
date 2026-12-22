@@ -9,6 +9,13 @@
 <meta property="og:title" content="Picture Cart">
 <meta property="og:description" content="Turn your photos into a cartridge file for the Atari 2600, in your own browser.">
 <meta property="og:url" content="https://picture-cart.retroverse.studio/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://picture-cart.retroverse.studio/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A photo beside the same picture as an Atari 2600 shows it">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://picture-cart.retroverse.studio/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2312282c' d='M1 0h14v16H1z'/%3E%3Cpath fill='%23ff9d7a' d='M3 2h10v9H3z'/%3E%3Cpath fill='%23fff3b8' d='M5 4h3v3H5z'/%3E%3Cpath fill='%231d6b6b' d='M3 8h10v3H3z'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light;--ink:#12282c;--top:#8fd3c8;--paper:#fff;--back:#e9f3f1;--line:#b3cbc7;--soft:#466065;--link:#0b5a66;--bad:#a5230f}
@@ -23,8 +30,12 @@ p{margin:0 0 14px;max-width:66ch}a{color:var(--link)}
 .lede{font-size:clamp(18px,2vw,21px);max-width:52ch;margin-bottom:clamp(20px,3vw,32px)}
 .two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
 .set{background:var(--ink);color:#fff;border-radius:18px;padding:16px;position:sticky;top:16px}
-.set canvas{display:block;width:100%;aspect-ratio:160/112;border-radius:10px;image-rendering:pixelated;background:#000}
+.set canvas{display:block;width:100%;aspect-ratio:var(--shape,1.4286);border-radius:10px;image-rendering:pixelated;background:#000}
 .set p{margin:12px 0 0;font-size:15px}
+.about{display:flex;gap:14px;align-items:flex-start;margin-top:12px}.about p{margin:0}.about>div{flex:1}.about figure{margin:0;flex:none;font-size:13px;text-align:center}.set .about canvas{width:auto;height:110px;max-width:165px;aspect-ratio:auto;object-fit:contain;image-rendering:auto;border-radius:6px;background:none}
+.fold{border-top:2px solid var(--line);margin-top:18px}.fold summary{font-size:17px;padding:12px 0}.fold[open]{padding-bottom:8px}.fold.last{margin-top:26px}
+#mini{position:fixed;z-index:2;inset:0 0 auto;width:100%;border:0;border-radius:0 0 14px 14px;background:var(--ink);color:#fff;padding:8px 14px;gap:14px;justify-content:flex-start;box-shadow:0 4px 14px rgba(18,40,44,.35);text-align:left;overflow-wrap:anywhere}#mini canvas{height:112px;aspect-ratio:var(--shape,1.4286);image-rendering:pixelated;border-radius:6px;background:#000;flex:none}
+@media(min-width:881px){#mini{display:none}}@media(max-width:880px){html{scroll-padding-top:140px}}
 .panel{background:var(--paper);border-radius:18px;padding:clamp(18px,2.4vw,28px)}
 button,.btn{font:inherit;font-size:16px;font-weight:700;line-height:1.1;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .go{background:var(--ink);color:#fff}
@@ -37,7 +48,7 @@ label span{display:flex;justify-content:space-between;font-weight:700;margin-bot
 label output{font-weight:400;color:var(--soft)}
 select{font:inherit;width:100%;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
-.check{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:700}.check input{width:22px;height:22px;accent-color:var(--link)}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:700}.check input{width:22px;height:22px;flex:none;accent-color:var(--link)}
 .do{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.do button{flex:1 1 150px;min-height:50px}
 #msg{margin:12px 0 0;min-height:1.6em;font-weight:600}.bad{color:var(--bad)}.hint{font-size:15px;color:var(--soft)}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(26px,4vw,60px)}
@@ -59,44 +70,43 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <h1>Picture Cart</h1>
 <p class="lede">Turn your photos into a cartridge file for the Atari 2600. Put one on it, or up to 16 that change by themselves or with the joystick.</p>
 <div class="two">
-<div class="set"><canvas id="tv" width="160" height="192" role="img" aria-label="Your picture as the Atari 2600 would show it"></canvas>
+<div class="set"><canvas id="tv" width="160" height="192" role="img" aria-label="Your picture as the Atari 2600 would show it" aria-busy="true"></canvas>
 <div id="playing" hidden><div id="tube" tabindex="0" role="group" aria-label="The television. It takes the arrow keys and Space."><canvas id="live"></canvas></div><p>Use these buttons, or click the screen and use the arrow keys and Space.</p>
 <div class="pad" role="group" aria-label="Joystick"><button type="button" data-key="37" aria-label="Joystick left">◀</button><button type="button" data-key="38" aria-label="Joystick up">▲</button><button type="button" data-key="40" aria-label="Joystick down">▼</button><button type="button" data-key="39" aria-label="Joystick right">▶</button><button type="button" data-key="32" class="fire">FIRE</button></div>
 <div class="knobs"><button type="button" id="kreset">RESET</button><button type="button" id="ktv" aria-pressed="false">TV TYPE: colour</button><button type="button" id="kleft" aria-pressed="false">LEFT DIFFICULTY: B</button><button type="button" id="koff" class="lit">Back to editing</button></div></div>
-<div id="editing"><p id="note"></p><label class="check" id="flickbox"><input type="checkbox" id="flick"> Show the flicker (flashing)</label><div id="strip" role="group" aria-label="Pictures on the cartridge"></div><div class="knobs"><button type="button" id="earlier">Move earlier</button><button type="button" id="later">Move later</button><button type="button" id="remove">Remove</button></div></div></div>
-<main class="panel">
+<div id="editing"><div class="about"><figure id="before"><canvas id="photo" width="1" height="1" role="img" aria-label="The part of the photo in use"></canvas><figcaption>The photo</figcaption></figure><div><p id="note"></p><label class="check" id="flickbox"><input type="checkbox" id="flick"> <span id="flicks">Show the flicker (flashing)</span></label></div></div><div id="strip" role="group" aria-label="Pictures on the cartridge"></div><div class="knobs"><button type="button" id="earlier">Move earlier</button><button type="button" id="later">Move later</button><button type="button" id="remove">Remove</button></div></div></div>
+<main class="panel" id="panel">
 <h3>1. Your photos</h3>
-<div class="drop" id="drop"><p id="which">Drop photos here, any size. They stay on this computer: there is no upload.</p><input type="file" id="file" accept="image/*" multiple><label class="btn" for="file">Add photos</label></div>
+<div class="drop" id="drop"><p id="which">Drop photos here, any size, or a project you saved. They stay on this computer: there is no upload.</p><input type="file" id="file" accept="image/*,.picturecart" multiple><label class="btn" for="file">Add photos</label></div>
 
 <div id="look">
-<h3>2. How it fits</h3>
+<h3>2. How it looks</h3>
 <div class="row">
-<label><span>Picture type</span><select id="kind"><option value="wide">Detailed: 96 wide, flickers</option><option value="steady">Steady: 48 wide, no flicker</option><option value="full">Full screen: 40 wide blocks, no flicker</option></select></label>
-<label><span>Fit</span><select id="shape"><option value="fill">Fill it, cropping the photo</option><option value="stretch">Stretch the whole photo to fill it</option><option value="photo">Keep the photo's shape</option><option value="square">Square</option></select></label>
-<label><span>Height</span><select id="tall"><option value="192">Whole screen, 192 lines</option><option value="128">Two thirds, 128 lines</option><option value="96">Half, 96 lines</option><option value="64">One third, 64 lines</option></select></label>
-<label for="zoom"><span>Zoom <output aria-hidden="true"></output></span><input type="range" id="zoom" min="1" max="6" step="0.05" value="1"></label>
-<label><span>Left to right</span><input type="range" id="x" min="0" max="1" step="0.01" value="0.5"></label>
-<label><span>Top to bottom</span><input type="range" id="y" min="0" max="1" step="0.01" value="0.5"></label>
-</div>
-
-<h3>3. How it looks</h3>
-<div class="row">
+<label><span>Picture type</span><select id="kind"><option value="wide">Detailed (flickers)</option><option value="steady">Steady</option><option value="full">Full screen</option></select></label>
+<label><span>Fit</span><select id="shape"><option value="fill">Fill and crop</option><option value="stretch">Stretch to fill</option><option value="photo">The photo's shape</option><option value="square">Square</option></select></label>
 <label><span>Colours</span><select id="colours"></select></label>
-<label><span>In-between shades</span><select id="dither"><option value="spread">Scattered dots</option><option value="pattern">Patterned dots</option><option value="none">None, flat colours</option></select></label>
-<label><span>Shrinking the photo</span><select id="shrink"><option value="smooth">Smooth, for photos</option><option value="crisp">Crisp, for logos and pixel art</option></select></label>
+<label><span>Height</span><select id="tall"><option value="192">Whole screen</option><option value="128">Two thirds</option><option value="96">Half</option><option value="64">One third</option></select></label>
+<label for="zoom"><span>Zoom <output aria-hidden="true"></output></span><input type="range" id="zoom" min="1" max="6" step="0.05" value="1"></label>
+</div>
+<details class="fold"><summary>Fine-tune it</summary>
+<div class="row">
 <label for="brightness"><span>Brightness <output aria-hidden="true"></output></span><input type="range" id="brightness" min="-1" max="1" step="0.02" value="0"></label>
 <label for="contrast"><span>Contrast <output aria-hidden="true"></output></span><input type="range" id="contrast" min="-1" max="1" step="0.02" value="0"></label>
 <label for="colour"><span>Colour strength <output aria-hidden="true"></output></span><input type="range" id="colour" min="0" max="2" step="0.02" value="1"></label>
 <label for="sharpen"><span>Sharpness <output aria-hidden="true"></output></span><input type="range" id="sharpen" min="0" max="2" step="0.05" value="0.5"></label>
+<label><span>Left to right</span><input type="range" id="x" min="0" max="1" step="0.01" value="0.5"></label>
+<label><span>Top to bottom</span><input type="range" id="y" min="0" max="1" step="0.01" value="0.5"></label>
+<label><span>In-between shades</span><select id="dither"><option value="spread">Scattered dots</option><option value="pattern">Patterned dots</option><option value="none">None, flat colours</option></select></label>
+<label><span>Shrinking the photo</span><select id="shrink"><option value="smooth">Smooth (photos)</option><option value="crisp">Crisp (pixel art)</option></select></label>
 </div>
 <label class="check"><input type="checkbox" id="levels" checked> Use the full range from dark to light</label>
-
-<div class="do small"><button type="button" id="all">Use this look for every picture</button><button type="button" id="reset">Reset this picture</button></div>
-
+</details>
+<div class="do small"><button type="button" id="reset">Reset this picture</button><button type="button" id="all">Use this look for every picture</button></div>
 </div>
 
-<h3>4. The cartridge</h3>
-<label><span>Change the picture</span><select id="seconds"><option value="3">Every 3 seconds</option><option value="5" selected>Every 5 seconds</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="0">Only with the joystick</option></select></label>
+<h3>3. The cartridge</h3>
+<div class="row"><label><span>Made for</span><select id="system"><option value="ntsc">NTSC (America)</option><option value="pal">PAL (Australia)</option></select></label>
+<label><span>Change the picture</span><select id="seconds"><option value="3">Every 3 seconds</option><option value="5" selected>Every 5 seconds</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="0">Only with the joystick</option></select></label></div>
 <label class="check"><input type="checkbox" id="titled"> Start with a title</label>
 <div class="row" id="titlebox" hidden>
 <label><span>First line</span><input type="text" id="t1" maxlength="10" value="MY" autocomplete="off" spellcheck="false"></label>
@@ -106,21 +116,25 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <label class="check"><input type="checkbox" id="tbehind"> Colours behind black letters</label>
 <label class="check"><input type="checkbox" id="thints" checked> List the options below</label>
 </div>
-<div class="row" style="margin-top:8px"><label class="check"><input type="checkbox" id="mono"> Black and white option</label>
+<details class="fold"><summary>Options on the console's switches</summary>
+<div class="row"><label class="check"><input type="checkbox" id="mono"> Black and white option</label>
 <label><span>Second option</span><select id="other"><option value="">None</option><option value="lines">Scanlines</option><option value="steady">Steady, without the flicker</option></select></label></div>
-<p class="hint">Each option adds another copy of every picture. On the cartridge, joystick up or the TV TYPE switch changes to black and white. Joystick down or the left difficulty switch turns the second option on.</p>
+<p class="hint">Each option adds another copy of every picture. On the cartridge, joystick up or the TV TYPE switch changes to black and white. Joystick down or the left difficulty switch turns the second option on.</p></details>
 <p id="size"></p>
-<div class="do"><button type="button" class="go" id="play">Play it here</button><button type="button" class="go" id="save">Save the cartridge</button><button type="button" id="png">Save this preview</button></div>
+<div class="do"><button type="button" class="go" id="play">Play it here</button><button type="button" class="go" id="save">Save the cartridge</button></div>
+<div class="do small"><button type="button" id="project">Save to finish later</button><button type="button" id="png">Save this preview</button></div>
 <p id="msg" role="status"></p>
-<h3>5. Or put it in your own game</h3>
+<details class="fold last"><summary>Or put it in your own game</summary>
 <p class="hint">Saves the picture you are looking at, or the title, as source code: a title screen, or a scene between levels. Your game calls it, and goes on when the player presses the button.</p>
 <div class="row"><label><span>Your game is in</span><select id="language"><option value="basic">batari Basic</option><option value="asm">Assembly (dasm)</option></select></label>
 <label><span>Name</span><input type="text" id="kitname" maxlength="16" autocomplete="off" spellcheck="false" style="text-transform:none;letter-spacing:0"></label></div>
 <div class="do"><button type="button" class="go" id="kit">Save for my game</button></div>
 <p class="hint" id="kitsize"></p>
-<p class="hint" id="kitnote" aria-live="polite"></p>
+<p class="hint" id="kitnote" aria-live="polite"></p></details>
 </main>
 </div></div></header>
+
+<button type="button" id="mini" hidden aria-label="Back to the preview"><canvas id="small" width="160" height="192"></canvas><span id="smallnote"></span></button>
 
 <section class="band"><div class="in cols">
 <div><h2>The three types</h2>
@@ -129,20 +143,23 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <p><b>Full screen</b> reaches every edge. Its 40 blocks are wide and one TV line tall, so it suits skies, sunsets and bold shapes more than faces.</p>
 <p>All three have up to 192 lines, and two colours of their own on every line.</p>
 <h2>Getting a good picture</h2>
-<p>Pick a photo with one clear subject and zoom in on it. A line that crosses three strong colours has to give one up, so a plain background helps.</p></div>
+<p>Pick a photo with one clear subject and zoom in on it. Drag the preview to move the photo. A line that crosses three strong colours has to give one up, so a plain background helps.</p>
+<h2>Finishing it later</h2>
+<p>Save to finish later gives you a <code>.picturecart</code> file with your photos and every setting in it. Add it here again to go on. The photos inside are at most 1024 pixels across, and anyone you give the file to can see them.</p>
+<h2>A picture in your own game</h2>
+<p>Paste the file at the end of your batari Basic program, and add the <code>gosub</code> line it shows you where the picture should appear. In assembly, include it and call it with <code>jsr</code>. A whole-screen picture takes up to 2.4K of the cartridge, and a half-height one about half that. Set the height under How it looks, and choose PAL if your game is for PAL. Steady and Full screen pictures can do this. A Detailed one is saved as Steady, because it would need 4K to itself.</p></div>
 <div><h2>Playing the cartridge</h2>
 <table><tr><td>On the title</td><td>The button or RESET starts</td></tr><tr><td>Left, right</td><td>The picture before or after</td></tr><tr><td>Button</td><td>Hold this picture, and press again to let it go</td></tr><tr><td>Up, or TV TYPE</td><td>Black and white, or colour</td></tr><tr><td>Down, or left difficulty</td><td>The second option on or off</td></tr><tr><td>RESET, SELECT, or the button for two seconds</td><td>Back to the title, or to the first picture</td></tr></table>
-<p>You get a <code>.bin</code> file for NTSC consoles, 4K for each picture, title and extra version, up to 64K. Open it in <a href="https://stella-emu.github.io/">Stella</a>, where the arrow keys and Space are the joystick and F2 is RESET (Fn and F2 on a Mac laptop), or copy it to a flash cartridge such as a Harmony.</p>
-<h2>A picture in your own game</h2>
-<p>Paste the file at the end of your batari Basic program, and add the <code>gosub</code> line it shows you where the picture should appear. In assembly, include it and call it with <code>jsr</code>. A whole-screen picture takes up to 2.4K of the cartridge, and a half-height one about half that. Set the height under How it fits. Steady and Full screen pictures can do this. A Detailed one is saved as Steady, because it would need 4K to itself.</p>
+<p>You get a <code>.bin</code> file, 4K for each picture, title and extra version, up to 64K. Open it in <a href="https://stella-emu.github.io/">Stella</a>, where the arrow keys and Space are the joystick and F2 is RESET (Fn and F2 on a Mac laptop), or copy it to a flash cartridge such as a Harmony.</p>
+<p>Consoles were made for the television system of the country they were sold in. Choose PAL for a console from Australia, New Zealand or most of Europe, and NTSC for one from the Americas or Japan. The colours, the shape of a dot and the timing all differ. A PAL console changes its picture 50 times a second instead of 60, so Detailed flickers a little more.</p>
 <h2>How it works</h2>
-<p>The console has no picture memory. A program feeds the TV line by line, as the beam moves. The page tries every pair of the console's 128 colours on every line, and keeps the pair whose mixes come closest to your photo.</p>
+<p>The console has no picture memory. A program feeds the TV line by line, as the beam moves. The page tries every pair of the console's colours on every line, and keeps the pair whose mixes come closest to your photo.</p>
 <h2>Another tool to try</h2>
 <p><a href="https://github.com/chjmartin2/atari-2600-image-converter">Atari 2600 Image Optimizer</a> by Chris Martin is a desktop program with 22 kinds of picture, including ones that mix more colours by flickering and ones for cartridges with extra chips.</p></div>
 </div></section>
 
 <dialog id="flash" aria-labelledby="flashhead"><h2 id="flashhead">This cartridge flashes</h2>
-<p>A Detailed picture flickers 30 times a second. That can trouble people with photosensitive epilepsy or migraine.</p>
+<p>A Detailed picture flickers 25 or 30 times a second. That can trouble people with photosensitive epilepsy or migraine.</p>
 <div class="do"><button type="button" class="go" id="calm">Play without flashing</button><button type="button" id="flashing">Play with flashing</button><button type="button" id="flashno">Cancel</button></div>
 <p class="hint" style="margin:12px 0 0">Without flashing, Detailed pictures play as Steady ones, 48 wide. The cartridge you save does not change.</p></dialog>
 
@@ -155,6 +172,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <details><summary>Licences</summary><pre>/*NOTICES*/</pre></details>
 </div></footer>
 <script type="text/plain" id="worker">/*WORKER*/</script>
+<script type="text/plain" id="converter">/*CONVERTER*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

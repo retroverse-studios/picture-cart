@@ -1,19 +1,18 @@
 // Turns a photo into a picture the cartridge can show: 40, 48 or 96 pixels by up to 192 lines,
 // with two of the console's 128 colours on each line. No page code, so the tests use it too.
-import { PALETTE } from './palette.js';
+import { hueOn, PALETTES, TVS } from './palette.js';
 import { KINDS, LINES } from './cart.js';
 
-// One of the screen's 160 positions is about 12/7 as wide as a TV line is tall.
-export const PIXEL_SHAPE = 12 / 7;
 // Width over height of a picture that uses all 192 lines
-export const fullShape = (kind) => (KINDS[kind].wide * KINDS[kind].dot * PIXEL_SHAPE) / LINES;
+export const fullShape = (kind, tv = 'ntsc') => (KINDS[kind].wide * KINDS[kind].dot * TVS[tv].pixel) / LINES;
 
 export const DEFAULTS = {
+  tv: 'ntsc',              // or 'pal'
   kind: 'wide',            // see KINDS in cart.js
   shape: 'fill',           // 'fill' the picture area, cropping; 'stretch' the whole photo to it; 'photo' for its own shape; 'square'
   tall: 192,               // the most lines it may use. The rest of the screen is black
   zoom: 1, x: 0.5, y: 0.5, // how far in, and where
-  colours: 'all',          // 'all', or one hue, 0 (grey) to 15
+  colours: 'all',          // 'all', or one hue, 0 (grey) to 15, numbered as on an NTSC console
   shrink: 'smooth',        // 'smooth' averages the photo behind each pixel; 'crisp' takes the colour at its centre
   dither: 'spread',        // 'spread' (error diffusion), 'pattern' (ordered) or 'none'
   brightness: 0, contrast: 0, colour: 1, sharpen: 0.5, levels: true,
@@ -33,12 +32,12 @@ function lab(r, g, b, out, i) {
   out[i + 2] = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
 }
 
-const LIGHT = PALETTE.map((c) => c.map((v) => LINEAR[v]));
+const LIGHTS = Object.fromEntries(Object.entries(PALETTES).map(([tv, list]) => [tv, list.map((c) => c.map((v) => LINEAR[v]))]));
 
 // How many lines tall, and which part of the photo. A picture taller than it may be is cropped.
 export function frame(width, height, o) {
-  const { wide, dot } = KINDS[o.kind], most = (fullShape(o.kind) * LINES) / o.tall, shape = Math.max(most, { photo: width / height, square: 1 }[o.shape] ?? most);
-  const lines = Math.max(8, Math.min(LINES, Math.round((wide * dot * PIXEL_SHAPE) / shape / 2) * 2));
+  const { wide, dot } = KINDS[o.kind], most = (fullShape(o.kind, o.tv) * LINES) / o.tall, shape = Math.max(most, { photo: width / height, square: 1 }[o.shape] ?? most);
+  const lines = Math.max(8, Math.min(LINES, Math.round((wide * dot * TVS[o.tv].pixel) / shape / 2) * 2));
   let w = width, h = height;
   if (o.shape !== 'stretch') { h = width / shape; if (h > height) { h = height; w = height * shape; } }
   w /= o.zoom; h /= o.zoom;
@@ -92,9 +91,9 @@ function adjust(light, WIDE, lines, o) {
 // that flickers a dot is lit half the time, so it looks like a blend of its ink and the paper,
 // and which colour is the paper matters.
 const lists = new Map();
-function pairsFor(colours, duty) {
-  const key = colours + ' ' + duty; if (lists.has(key)) return lists.get(key);
-  const one = colours !== 'all', choices = one ? [...new Set([0, ...Array.from({ length: 8 }, (_, i) => Number(colours) * 8 + i)])] : PALETTE.map((_, i) => i);
+function pairsFor(colours, duty, tv) {
+  const key = [colours, duty, tv].join(); if (lists.has(key)) return lists.get(key);
+  const one = colours !== 'all', choices = one ? [...new Set([0, ...Array.from({ length: 8 }, (_, i) => hueOn(tv, colours) * 8 + i)])] : LIGHTS[tv].map((_, i) => i).filter((i) => tv !== 'pal' || (i > 15 && i < 112) || i < 8), LIGHT = LIGHTS[tv];   // PAL has grey four times
   const list = [];
   for (const p of choices) for (const q of choices) {
     if (duty === 1 && q < p) continue;
@@ -144,8 +143,8 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => 
 export function convert(img, options = {}) {
   const o = { ...DEFAULTS, ...options }, f = frame(img.width, img.height, o), WIDE = f.wide, light = shrink(img, f, o.shrink === 'crisp');
   adjust(light, WIDE, f.lines, o);
-  const pic = { kind: o.kind, wide: WIDE, ink: new Uint8Array(LINES), paper: new Uint8Array(LINES), bits: new Uint8Array(LINES * WIDE), lines: f.lines, top: (LINES - f.lines) >> 1 };
-  const pairs = pairsFor(o.colours, KINDS[o.kind].duty), line = new Float32Array(WIDE * 3), plain = light.slice(), near = [0, 0, 0];
+  const pic = { kind: o.kind, tv: o.tv, wide: WIDE, ink: new Uint8Array(LINES), paper: new Uint8Array(LINES), bits: new Uint8Array(LINES * WIDE), lines: f.lines, top: (LINES - f.lines) >> 1 };
+  const pairs = pairsFor(o.colours, KINDS[o.kind].duty, o.tv), line = new Float32Array(WIDE * 3), plain = light.slice(), near = [0, 0, 0];
   for (let y = 0; y < f.lines; y++) {
     const row = y * WIDE * 3;
     for (let x = 0; x < WIDE; x++) {

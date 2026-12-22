@@ -27,6 +27,8 @@ export async function chrome(url, { width = 1280, height = 1000, mobile = false 
     ws, asked, errors, saved, send, wait: (ms) => new Promise((r) => setTimeout(r, ms)),
     async js(expression) { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description); return r.result.value; },
     async until(test, ms = 180000) { const end = Date.now() + ms; while (Date.now() < end) { if (await c.js(test).catch(() => false)) return true; await c.wait(150); } return false; },
+    // Until the page has finished converting pictures
+    async idle() { for (let i = 0; i < 1500; i++) { if (await c.js(`document.getElementById('tv').getAttribute('aria-busy')==='false'`)) return; await c.wait(20); } throw new Error('the page is still converting'); },
     async choose(file) { const { root } = await send('DOM.getDocument'), { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: '#file' }); await send('DOM.setFileInputFiles', { files: [path.resolve(file)], nodeId }); },
     async shot(to, all) { const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: !!all, ...(all ? { clip: { x: 0, y: 0, width, height: await c.js('document.documentElement.scrollHeight'), scale: 1 } } : {}) }); fs.writeFileSync(to, Buffer.from(r.data, 'base64')); },
     async key(key, code, vk, ms = 100) { const o = { key, code, windowsVirtualKeyCode: vk }; await send('Input.dispatchKeyEvent', { type: 'keyDown', ...o }); await c.wait(ms); await send('Input.dispatchKeyEvent', { type: 'keyUp', ...o }); },

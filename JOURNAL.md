@@ -76,3 +76,16 @@ The first version packed the picture's tables with no gaps and drew nonsense. It
 ### 12. Shorter pictures
 
 The first kit left Catch the coin 93 bytes to spare. Michael agreed to shorter pictures. The converter could already make them, for a photo that keeps its own shape, so the work was in the kit: it now leaves out black lines above and below, and the assembler packs the tables, moving one to the next page only when it would cross into it. That freed space at full height too.
+
+### 13. An audit
+
+Michael asked for an audit of the page with suggestions. The model tried the live page at desktop and phone sizes and came back with twelve. He said: "Lets do it all, and start with 1 to 4."
+
+The first four were faults. The README still said the game pictures were to come. Five sliders had no name for a screen reader, because their labels had attached themselves to the percentage beside them. "Play it here" started flashing with no warning. The phone was told to use arrow keys.
+
+### 14. The rest of the list
+
+- **Speed.** Each step of a slider held the page for about a quarter of a second. The model first tried to make the converter faster with exactly the same output, got about a fifth off, and threw that away as not worth the extra code. Moving the work to the background took a step down to a few milliseconds.
+- **Flicker.** The new tests failed on the flicker preview while the computer was busy. The old way chose which half to show from the clock, and at exactly 30 frames a second that is always the same half. It had been there since the flicker was added.
+- **PAL.** The program did not have to change, only the waits and times the page writes into it. The tests then said the picture had moved after a second. It had not: the emulator starts counting its screen two lines later once it has seen 50 frames, and the sync signals stay 312 lines apart.
+- **Neighbours.** Film to Atari and two other projects use this one's converter and tests directly. PAL was added beside what they use, and the NTSC program is the same to the byte.

@@ -58,8 +58,8 @@ Frame
         lda #0
         sta WSYNC
         sta VSYNC
-        lda #43
-        sta TIM64T
+TopWait lda #43         ; NTSC. The page writes in PAL's longer waits: 25 more lines at the
+        sta TIM64T      ; top and 25 at the bottom make 312
         inc frame
         jsr Choose
         jsr Setup
@@ -69,7 +69,7 @@ Frame
         sta WSYNC       ; the kinds come back at different points in the line. Start level
         lda #2
         sta VBLANK
-        lda #34
+EndWait lda #34
         sta TIM64T
 .under  lda INTIM
         bne .under
@@ -132,7 +132,8 @@ Choose
         lda #0
         sta long
 .down   lda long
-        cmp #120
+Press
+        cmp #120        ; two seconds, or 100 frames of PAL
         bcc .here
 .leave  lda #0
         sta long

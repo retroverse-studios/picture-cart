@@ -1,6 +1,7 @@
-// A converted picture is { kind, wide, ink, paper, bits }: for each of the 192 lines two colour
+// A converted picture is { kind, tv, wide, ink, paper, bits }: which type, 'pal' or 'ntsc' (if it
+// does not say, ntsc), for each of the 192 lines two colour
 // numbers, and for each of its pixels whether it is ink (1) or paper (0).
-import { PALETTE } from './palette.js';
+import { PALETTES, TVS } from './palette.js';
 import { KERNELS } from './kernels.js';
 import { PACK } from './pack.js';
 import { settle } from './settle.js';
@@ -34,15 +35,18 @@ export const banksFor = (count, { title, mono, other }) => (title ? 1 : 0) + cou
 //   mono      black and white versions of the pictures, in the same order
 //   other     second versions (steady, or with scanlines); otherMono, those in black and white
 //   seconds   how long each picture stays, 0 for joystick only
-export function buildCart(pics, { title, mono, other, otherMono, seconds = 0 } = {}) {
+//   tv        'ntsc' or 'pal'. The pictures have to have been made for it
+export function buildCart(pics, { title, mono, other, otherMono, seconds = 0, tv = 'ntsc' } = {}) {
   const all = [...(title ? [title] : []), ...pics.flatMap((p, i) => [p, ...(mono ? [mono[i]] : []), ...(other ? [other[i]] : []), ...(other && mono ? [otherMono[i]] : [])])];
   if (!pics.length || all.length > MOST) throw new Error(`1 to ${MOST} banks, not ${all.length}`);
-  const { banks, hot } = sizeFor(all.length), out = new Uint8Array(banks * 4096), time = pics.length > 1 ? Math.round(seconds * 60) : 0, made = all.map(bankOf);
+  if (all.some((p) => (p.tv ?? 'ntsc') !== tv)) throw new Error('a picture was made for the other kind of TV');
+  const { banks, hot } = sizeFor(all.length), out = new Uint8Array(banks * 4096), time = pics.length > 1 ? Math.round(seconds * TVS[tv].frames) : 0, made = all.map(bankOf);
   for (let b = 0; b < banks; b++) {
     const { rom, at } = made[b % made.length];              // spare banks repeat a picture and are never shown
     out.set(rom, b * 4096);
     const put = (a, ...v) => out.set(v, b * 4096 + a);
     put(at.Switch + 1, hot & 255, hot >> 8);
+    put(at.TopWait + 1, TVS[tv].top); put(at.EndWait + 1, TVS[tv].under); put(at.Press + 1, 2 * TVS[tv].frames);
     put(at.Count, pics.length);
     put(at.Time, time & 255, time >> 8);
     put(at.First, title ? 1 : 0); put(at.Monos, mono ? 1 : 0); put(at.Others, other ? 1 : 0);
@@ -67,13 +71,13 @@ export const blend = (paper, ink, duty) => paper.map((p, c) => 255 * ENCODE(LINE
 // blends it, or 0 or 1 for one of a flickering picture's two frames: which 8-pixel columns
 // show their ink, even or odd.
 export function screen(pic, half = null) {
-  const { left, dot, duty } = KINDS[pic.kind], out = new Uint8ClampedArray(160 * LINES * 4);
+  const { left, dot, duty } = KINDS[pic.kind], colours = PALETTES[pic.tv ?? 'ntsc'], out = new Uint8ClampedArray(160 * LINES * 4);
   for (let y = 0; y < LINES; y++) {
-    const paper = PALETTE[pic.paper[y] >> 1], ink = PALETTE[pic.ink[y] >> 1], mixed = duty < 1 && half === null ? blend(paper, ink, duty) : ink;
+    const paper = colours[pic.paper[y] >> 1], ink = colours[pic.ink[y] >> 1], mixed = duty < 1 && half === null ? blend(paper, ink, duty) : ink;
     for (let x = 0; x < 160; x++) {
       const px = Math.floor((x - left) / dot), on = x >= left && px < pic.wide;
       const lit = on && pic.bits[y * pic.wide + px] && (duty === 1 || half === null || ((px >> 3) & 1) === half);
-      out.set([...(on ? (lit ? mixed : paper) : PALETTE[0]), 255], (y * 160 + x) * 4);
+      out.set([...(on ? (lit ? mixed : paper) : colours[0]), 255], (y * 160 + x) * 4);
     }
   }
   return out;

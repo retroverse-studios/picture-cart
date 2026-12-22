@@ -1,6 +1,6 @@
 ; Picture Cart: shows one picture inside another game, until the button or RESET is pressed.
 ; tools/build-kernel.mjs takes this apart and src/core/kit.js puts it together with a picture.
-; It keeps the TV in step itself, 262 lines a frame, and uses no RAM but the three bytes.
+; It keeps the TV in step itself, 262 lines a frame, or 312 for PAL, and uses no RAM but the three bytes.
 ;
 ; BASIC lines are for batari Basic, whose timer runs from above 128 down to 127, and which goes
 ; on with its own work at the bottom of the screen. ASM lines are for assembly: the routine
@@ -23,7 +23,7 @@ Frame
         lda #0
         sta WSYNC
         sta VSYNC
-        lda #43
+        lda #TOPWAIT
         sta TIM64T
         jsr Setup
 Top     lda INTIM
@@ -42,8 +42,8 @@ Tail    sta WSYNC       ;BOTTOM
         sta WSYNC
         lda #2
         sta VBLANK
-        lda #161        ;BASIC
-        lda #34         ;ASM
+        lda #127+ENDWAIT ;BASIC
+        lda #ENDWAIT    ;ASM
         sta TIM64T
         lda SWCHB       ; RESET
         lsr

@@ -14,7 +14,7 @@ for (const kind of ['steady', 'wide', 'full']) {
   const rom = fs.readFileSync(bin), at = {};
   for (const l of fs.readFileSync(sym, 'utf8').split('\n')) { const m = l.match(/^([A-Z]\w*)\s+([0-9a-f]{4})\s/i); if (m && parseInt(m[2], 16) >= 0xf000) at[m[1]] = parseInt(m[2], 16) & 0xfff; }
   // The shared part must sit at the same addresses in every bank.
-  const here = ['Start', 'Frame', 'Choose', 'Show', 'Switch', 'Count', 'Time', 'First', 'Monos', 'Others', 'Sign'].map((n) => at[n]).join();
+  const here = ['Start', 'Frame', 'Choose', 'Show', 'Switch', 'Count', 'Time', 'First', 'Monos', 'Others', 'Sign', 'TopWait', 'EndWait', 'Press'].map((n) => at[n]).join();
   if (here !== (common ??= here)) throw new Error(kind + ': the shared part has moved');
   if (at.Sign + 3 > 0xfe0) throw new Error('the shared part runs into the bank-switch addresses');
   out[kind] = { at, code: rom.toString('base64') };
@@ -32,7 +32,7 @@ for (const kind of ['steady', 'full']) {
   // How long it is, and how much of it has to stay within one page
   for (const [target, leave] of [['basic', ';ASM'], ['asm', ';BASIC']]) {
     const f = path.join(tmp, 'kit'), names = [...new Set([...t.matchAll(/^([UL]?(?:PAPER|INK)|[ULB]\d)\s*=/gm)].map((m) => m[1]))];
-    fs.writeFileSync(f + '.asm', [fs.readFileSync('src/names.asm', 'utf8'), 'pair = $90', 'hold = $91', 'seen = $92', 'HALF = 96', 'ALL = 192', 'ABOVE = 1', 'BELOW = 1', ...names.map((n) => n + ' = $F000'), ' ORG $F000', ...code.filter((l) => !l.endsWith(leave)), 'KitEnd', ''].join('\n'));
+    fs.writeFileSync(f + '.asm', [fs.readFileSync('src/names.asm', 'utf8'), 'pair = $90', 'hold = $91', 'seen = $92', 'TOPWAIT = 43', 'ENDWAIT = 34', 'HALF = 96', 'ALL = 192', 'ABOVE = 1', 'BELOW = 1', ...names.map((n) => n + ' = $F000'), ' ORG $F000', ...code.filter((l) => !l.endsWith(leave)), 'KitEnd', ''].join('\n'));
     const r = spawnSync('dasm', [f + '.asm', '-f3', '-o' + f + '.bin', '-s' + f + '.sym'], { encoding: 'utf8' }), sym = fs.readFileSync(f + '.sym', 'utf8'), at = (n) => parseInt(sym.match(new RegExp(`^${n}\\s+f([0-9a-f]{3})`, 'm'))[1], 16);
     if (r.status !== 0) throw new Error(r.stdout);
     kit[kind][target] = at('KitEnd'); kit[kind].tight = at('Show');
