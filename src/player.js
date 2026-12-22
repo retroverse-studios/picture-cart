@@ -16,6 +16,7 @@ export function mount({ canvas, worker, keys }) {
   return {
     async start(rom, tv) { if ((await s.run(rom, tv, { cartridgeType: TYPES[rom.length / 1024] })) === 'error') throw s.lastError() || new Error('it gave no reason'); s.resize(); },
     reset(down) { panel().reset().toggle(down); },
+    select(down) { panel().select().toggle(down); },
     // The emulator's switches are "on" for the console's low side: black and white, and B
     colour(on) { panel().color().toggle(!on); },
     left(a) { panel().difficultyPlayer1().toggle(!a); },

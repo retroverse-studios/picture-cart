@@ -18,8 +18,9 @@ Everything happens in the browser. The page is one file and sends nothing.
 | 6 | PAL, projects to finish later, and a page that is quicker and safer to use | Built |
 | 7 | An album: pages with layouts, frames and captions, and message cards | Built |
 | 8 | Between the pages: curtains, slides, a blind and a moment of black | Built |
-| 9 | An options screen on the cartridge, shuffle, static, and drawing the new picture over the old | Next |
-| 10 | Occasions: a 21st, a wedding anniversary, a new baby | Planned |
+| 9 | An options screen on the cartridge, shuffling, and static | Built |
+| 10 | Occasions: a 21st, a wedding anniversary, a new baby | Next |
+| 11 | Drawing the new picture over the old, line by line | An idea |
 
 ## Stage 1: one picture
 
@@ -107,11 +108,18 @@ The web page does the layout, the frames and the words. The cartridge shows the 
 - [`src/move.asm`](../src/move.asm) is in pieces, because on a Detailed picture the only room is in the 64-byte gaps between tables. The build stops if a piece does not fit its gap.
 - [`test/move.test.mjs`](../test/move.test.mjs) compares every frame of every change, on each type of picture and both kinds of TV, with a drawing of what it should be.
 
-## Stages 9 and 10: the plan
+## Stage 9: options, shuffling and static
 
-- **Drawing over the old picture** looks possible for Detailed. Steady has no time in a line to stop part way.
-- **Static** between pages would take one bank, and has to be slow and soft.
-- **Options screen.** Order (as arranged or shuffled), what happens between pages, and how long each stays, set with the joystick. The web page chooses the starting settings. It will probably take a bank.
+- **Options screen.** One bank, with three lines to change: order, what happens between pages, and how long each stays. Up and down choose a line, left and right change it, and the button starts. SELECT also moves down a line, so the console's two switches are enough. The page chooses the starting settings. With no title, a cartridge still starts on its pictures.
+- **Getting there.** SELECT, or any direction on the title. With no title, holding the button for two seconds.
+- **Settings are in RAM.** The program copies them from the cartridge when it starts, and the options screen changes the copy. They are forgotten when the console is switched off.
+- **Shuffled** keeps a list of all the pictures in RAM and swaps each place with one before it. Each picture shows once in a round. The next round never begins with the one just seen, and going back shows the ones just passed.
+- **Static** needs no bank. The dots are the bytes of the program itself, read from a different place every four frames. Dim grey, for about a quarter of a second.
+
+## Stages 10 and 11: the plan
+
+- **Occasions**: a title, colours, frames and a last card that go together, starting with a 21st.
+- **Drawing over the old picture** has to change banks in the middle of the screen. Detailed and Full screen may have the time in a line for it. Steady has none to spare. The blind does something close to it over black.
 - **Ruled out:** a smooth zoom, and a true fade, which would need darker copies of every picture.
 
 ## Not planned

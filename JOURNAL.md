@@ -115,3 +115,11 @@ Michael had asked whether pictures could grow from the centre out, slide, or fad
 The curtains take the frame's colour. That was not planned: the side of the screen and the curtain are the same playfield, so they could not be two colours, and it looks better than black.
 
 The program is spread through gaps of 64 bytes between the picture tables. One piece was too long and wrote over the first lines of a table. A check added a few minutes earlier stopped the build. The extra work each frame also left the waits above and below the picture ending almost on the edge of a line, so that some frames had 263 lines. The first fix for that, in the last session, had been to try numbers until one worked. This time they were worked out, to end in the middle of a line.
+
+### 19. Shuffled
+
+"The option of random/loop are part of the game options", Michael had said. So the settings moved into RAM and got a screen of their own, drawn with the same two sprites as a Steady picture. It worked the first time it ran, except that it was seven lines too tall.
+
+Static was going to take a bank. It turned out that the program's own bytes make good static, so it takes none.
+
+The tests found two faults. A cartridge with a title went straight to the options when it was switched on, because a joystick bit that is not used looked as if it had just been pressed. And the random numbers came round again every 255 frames, which gave few different orders. They now depend on the frame count as well.

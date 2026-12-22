@@ -89,5 +89,9 @@ Picture
         COVER 0         ; curtains become a slide here, and doors a blind
         ACROSS
         DRAW
+        STATIC
+        SNOW
+        DEAL
+        MIX
 
         include "common.asm"

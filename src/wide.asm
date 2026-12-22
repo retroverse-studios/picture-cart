@@ -177,5 +177,12 @@ Inner   .byte $00,$00,$00,$00,$00,$01,$03,$07,$0F,$1F,$3F,$7F
 
         ORG $FA00
         ACROSS
+        SNOW
+        ORG $FB00
+        DEAL
+        ORG $FC00
+        MIX
+        ORG $FD00
+        STATIC
 
         include "common.asm"

@@ -101,6 +101,11 @@ try {
     for (const type of ['mousePressed', 'mouseReleased']) await book.send('Input.dispatchMouseEvent', { type, x: spotOf[0], y: spotOf[1], button: 'left', clickCount: 1 });
     assert.equal(await book.js('document.getElementById("slots").children[0].getAttribute("aria-pressed")'), 'true'); await put('zoom', '3'); assert.notEqual(await book.js(shown), framed); await put('zoom', '1'); assert.equal(await book.js(shown), framed);
     await press('addcard'); await book.idle(); assert.equal(await one('note'), 'A message card.'); await put('c2', '21st'); await put('c3', 'love, mum'); assert.ok((await one('size')).includes("can't draw ,")); await put('c3', 'love mum'); const card = (await book.js(shown)).split(',').map(Number); await book.shot('build/card.png', true);
+    // Shuffling and an options screen, which takes a bank
+    await put('order', 'shuffled'); await book.js('document.getElementById("menu").click()'); assert.ok((await one('size')).includes('16K')); await put('between', 'static');
+    await press('save'); const menuFile = path.join(book.saved, 'pictures.bin'); for (let i = 0; i < 60 && !fs.existsSync(menuFile); i++) await c.wait(100); await c.wait(100);
+    const withMenu = new Uint8Array(fs.readFileSync(menuFile)), read = []; fs.unlinkSync(menuFile); await play(withMenu, 80, (b, n) => { b.getControlPanel().getSelectSwitch().toggle(n > 40 && n < 45); if (n === 75) for (const a of [0x87, 0xe9, 0xea, 0xeb]) read.push(b.getBus().read(a)); }); assert.deepEqual(read, [1, 1, 6, 1], 'on the options, with what the page chose');
+    await put('order', 'in'); await book.js('document.getElementById("menu").click()');
     await put('between', 'doors'); await press('earlier'); await press('save'); const albumFile = path.join(book.saved, 'pictures.bin'); for (let i = 0; i < 60 && !fs.existsSync(albumFile); i++) await c.wait(100); await c.wait(100);
     const album = new Uint8Array(fs.readFileSync(albumFile)); assert.equal(album.length, 8192); assert.equal(differences(await play(album, 50), card).wrong, 0, 'the card shows first');
     let page2; await play(album, 150, (b, n, f) => { b.getJoystick0().getRight().toggle(n > 50 && n < 56); if (n === 145) page2 = f; }); assert.ok(differences(page2, framed.split(',').map(Number)).wrong <= 1, 'then the framed page');

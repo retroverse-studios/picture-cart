@@ -164,6 +164,10 @@ Enter   ldy pair        ; 57
         COVER 1
         ACROSS
         DRAW
+        STATIC
+        SNOW
+        DEAL
+        MIX
 ; The playfield, a step at a time: curtains, then doors. A block is 4 pixels and there are six
 ; of them to each half of the picture.
 Outer   ds 24, $FF

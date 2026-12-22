@@ -51,5 +51,23 @@ before  = $F1           ; black lines above the picture, and below it, while it 
 after   = $F2
 dark    = $F3           ; not 0: covered completely
 from    = $F4           ; where in its tables the picture begins
+row     = $F5           ; the line of the options screen the joystick is on
+last    = $90           ; used for a moment while shuffling
+spot    = $91
+deck    = $D0           ; the pictures in the order they are shown (16 bytes)
+
+; The settings, copied from the cartridge when it starts, in the same order as in common.asm. The
+; options screen changes the last three, and `time`.
+count   = $E0
+time    = $E1           ; 2 bytes
+first   = $E3
+monos   = $E4
+others  = $E5
+begin   = $E6
+home    = $E7
+options = $E8
+order   = $E9
+style   = $EA
+tick    = $EB
 
         SEG CODE

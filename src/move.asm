@@ -9,14 +9,17 @@
 ; `way` is how the picture is covered. 0: not at all, a straight cut. 1: only the black.
 ; 2: curtains, from the sides to the middle. 3: doors, from the middle to the sides. 4: the
 ; picture slides up and away, and the next slides down. 5: a blind comes down over it.
-; Style is the one the page asked for, or 6 for a different one each time.
+; 6: static, like a TV between channels. `style` is the one chosen, or 7 for a different one
+; each time, from 2 to 5.
 
 SHUT    = 24
 HOLD    = 8
 CLOSED  = SHUT+HOLD
 
         MAC STEP
+        IFNCONST MENU
 Step
+        ENDIF
         lda seed        ; a new random number every frame
         lsr
         bcc .even
@@ -47,8 +50,8 @@ Step
 
         MAC PICK
 Pick
-        lda Style
-        cmp #6
+        lda style
+        cmp #7
         bne .set
         lda seed
         and #3
@@ -58,8 +61,10 @@ Pick
         bne .black
         sty shade
 .black  dey
+        beq .short
+        cpy #5
         bne .done
-        lda shade       ; only black: go straight to it
+.short  lda shade       ; only black, or static: go straight to it
         cmp #SHUT
         bcs .done
         lda #SHUT
@@ -67,11 +72,14 @@ Pick
 .done   rts
 Brief   ldy way         ; and straight back from it
         dey
+        beq .quick
+        cpy #5
         bne .stay
-        lda shade
+.quick  lda shade
         cmp #SHUT
         bcs .stay
-        sty shade
+        lda #0
+        sta shade
 .stay   rts
         ENDM
 
@@ -90,7 +98,14 @@ Cover
         ldx way
         IF {1}
         cpx #4
+        IF {1} == 1
         bcs .far
+        ELSE
+        bcc .near       ; the options are not a picture, and cannot slide: curtains there too
+        dex
+        dex
+.near
+        ENDIF
         lsr             ; a step every two frames
         cpx #3
         bcc .side
@@ -105,7 +120,9 @@ Cover
         rts
 .far
         ENDIF
+        IF {1} < 2
         jmp Across
+        ENDIF
 .dark   sta dark
 .done   rts
         ENDM
@@ -138,9 +155,116 @@ Draw
         dex
         bne .wait
 .now    jmp Picture
-.dark   ldx #194        ; as long as a picture
+.dark   lda way
+        cmp #6
+        bne .plain
+        jmp Static
+.plain  ldx #194        ; as long as a picture
 .black  sta WSYNC
         dex
         bne .black
         rts
+        ENDM
+
+; Random grey dots in place of the picture. The dots are the bytes of this program, from a
+; different place every four frames. Dim, and not too fast, to be easy on the eyes.
+; The addresses stay clear of the ones that change banks.
+        MAC STATIC
+Static
+        sta WSYNC
+        lda #0
+        sta VBLANK
+        sta COLUBK
+        sta CTRLPF
+        lda frame
+        and #$FC
+        tay
+        lda Start,y
+        eor frame
+        and #$FC
+        tay
+        lda #4
+        sta COLUPF
+        ldx #192
+.line   sta WSYNC
+        lda $FE00,y
+        sta PF0
+        lda $FE25,y
+        sta PF1
+        lda $FE4F,y
+        sta PF2         ; 21, or a little later
+        jmp Snow
+Snowed  dex
+        bne .line
+        stx PF0         ; the sides are black in the line after the picture
+        stx PF1
+        stx PF2
+        rts
+        ENDM
+        MAC SNOW
+Snow    lda $FE71,y     ; and the right half
+        sta PF0
+        lda $FE9B,y
+        sta PF1
+        nop
+        lda $FEC3,y
+        sta PF2
+        iny
+        jmp Snowed
+        ENDM
+
+; Puts the pictures in order, or shuffles them. Deal is for a new start. Again is for when all
+; have been seen, and does not begin with the one that has just been showing. Both leave 0 in X.
+        MAC DEAL
+Again   ldx picture
+        lda deck,x
+        .byte $2C       ; skip the next instruction
+Deal    lda #$FF
+        sta last
+        ldx #15
+.fill   txa
+        sta deck,x
+        dex
+        bpl .fill
+        lda order
+        beq .done
+        jsr Mix
+        lda deck
+        cmp last
+        bne .done
+        ldy deck+1
+        sta deck+1
+        sty deck
+.done   ldx #0
+        rts
+        ENDM
+; Each place from the last down changes with one at or before it.
+        MAC MIX
+Mix     ldx count
+        dex
+        beq .done
+.next   lda seed
+        lsr
+        bcc .even
+        eor #$B8
+.even   sta seed
+        stx spot
+        eor frame       ; the seed alone comes round again every 255 frames
+        and #15
+.less   cmp spot
+        beq .take
+        bcc .take
+        clc             ; take away one more than it
+        sbc spot
+        jmp .less
+.take   tay
+        lda deck,x
+        pha
+        lda deck,y
+        sta deck,x
+        pla
+        sta deck,y
+        dex
+        bne .next
+.done   rts
         ENDM

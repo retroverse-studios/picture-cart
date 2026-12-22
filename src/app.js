@@ -11,7 +11,7 @@ import { pool } from './pool.js';
 import { packProject, readProject } from './project.js';
 
 const $ = (id) => document.getElementById(id), KEYS = Object.keys(PAGE).filter((k) => k !== 'tv'), PLACE = ['zoom', 'x', 'y'];
-const CART = ['system', 'seconds', 'between', 'titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints', 'mono', 'other'];   // the settings of the whole cartridge
+const CART = ['system', 'seconds', 'between', 'order', 'menu', 'titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints', 'mono', 'other'];   // the settings of the whole cartridge
 const CARD = ['c1', 'c2', 'c3', 'c4', 'clook', 'cbehind'];   // those of a message card
 const convert = pool($('converter').textContent);
 const canvasOf = (photo) => { const c = document.createElement('canvas'); c.width = photo.width; c.height = photo.height; c.getContext('2d').putImageData(new ImageData(photo.data, photo.width), 0, 0); return c; };
@@ -97,14 +97,14 @@ const redo = (p) => { p.made = {}; refresh(p); };
 function shown(p) { const n = list.indexOf(p) + ($('titled').checked ? 1 : 0); paint($('strip').children[n].firstChild, p.pic); if (!onTitle && list[now] === p) show(); }
 
 // --- the title and the options ---
-const options = () => ({ title: $('titled').checked, mono: $('mono').checked, other: $('other').value });
-const theTitle = () => { const { mono, other } = options(); return titlePicture({ tv: tv(), lines: [$('t1').value, $('t2').value], look: $('tlook').value, behind: $('tbehind').checked,
-  small: [$('t3').value, ...($('thints').checked ? [mono ? 'UP B-W' : '', other ? 'DOWN ' + { lines: 'LINES', steady: 'STILL' }[other] : ''] : [])] }); };
+const options = () => ({ menu: $('menu').checked && (list.length > 1 || $('titled').checked), title: $('titled').checked, mono: $('mono').checked, other: $('other').value });
+const theTitle = () => { const { menu, mono, other } = options(); return titlePicture({ tv: tv(), lines: [$('t1').value, $('t2').value], look: $('tlook').value, behind: $('tbehind').checked,
+  small: [$('t3').value, ...($('thints').checked ? [menu && 'LEFT MENU', mono && 'UP B-W', other && 'DOWN ' + { lines: 'LINES', steady: 'STILL' }[other]].filter(Boolean).slice(0, 2) : [])] }); };
 const banks = () => banksFor(list.length, options());
 // calm: with a Steady picture in place of each one that flickers
 async function cartridge(calm) {
-  const { title, mono, other } = options(), calmer = { plain: 'steady', mono: 'steadyMono', lines: 'steadyLines', linesMono: 'steadyLinesMono' }, of = (name) => Promise.all(list.map((p) => version(p, (calm && calmer[name]) || name)));
-  const o = { tv: tv(), seconds: Number($('seconds').value), between: $('between').value, ...(title && { title: theTitle() }) }, none = Promise.resolve(null);
+  const { title, menu, mono, other } = options(), calmer = { plain: 'steady', mono: 'steadyMono', lines: 'steadyLines', linesMono: 'steadyLinesMono' }, of = (name) => Promise.all(list.map((p) => version(p, (calm && calmer[name]) || name)));
+  const o = { tv: tv(), seconds: Number($('seconds').value), between: $('between').value, shuffled: $('order').value === 'shuffled', menu, ...(title && { title: theTitle() }) }, none = Promise.resolve(null);
   const [pics, m, x, xm] = await Promise.all([of('plain'), mono ? of('mono') : none, other ? of(other) : none, mono && other ? of(other + 'Mono') : none]);
   return buildCart(pics, { ...o, ...(m && { mono: m }), ...(x && { other: x }), ...(xm && { otherMono: xm }) });
 }
@@ -206,7 +206,7 @@ function arrange() {
   }));
   for (const p of list) if (!p.pic) refresh(p);
   $('strip').hidden = all.length < 2; $('earlier').parentElement.hidden = $('all').hidden = list.length < 2;
-  $('seconds').disabled = list.length < 2; $('between').disabled = list.length < 2 && !titled;
+  $('seconds').disabled = list.length < 2; $('order').disabled = list.length < 2; $('between').disabled = $('menu').disabled = list.length < 2 && !titled;
   $('earlier').disabled = onTitle || now === 0; $('later').disabled = onTitle || now === list.length - 1;
   $('titlebox').hidden = !titled;
   sizes(); { const p = list[now]; if (p.card) write(p.card, CARD); else write({ ...PAGE, ...p.look, ...place(p.photos[p.chosen]) }); } show();
@@ -289,7 +289,8 @@ addEventListener('beforeunload', (e) => { if (unsaved) e.preventDefault(); });
 
 for (const id of ['titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints']) $(id).addEventListener('input', () => { touched(); onTitle = $('titled').checked; if (id === 'titled') arrange(); else if (wrongLetter($('t1').value + $('t2').value + $('t3').value)) sizes(); else arrange(); });
 for (const id of ['mono', 'other']) $(id).addEventListener('input', () => { touched(); arrange(); });
-for (const id of ['seconds', 'between']) $(id).addEventListener('input', touched);
+$('menu').addEventListener('input', () => { touched(); arrange(); });
+for (const id of ['seconds', 'between', 'order']) $(id).addEventListener('input', touched);
 $('system').addEventListener('input', () => { touched(); for (const p of list) redo(p); arrange(); });
 
 // --- playing it ---
@@ -311,6 +312,7 @@ $('koff').onclick = async () => { await player.stop(); screenOn(false); show(); 
 function label() { player.colour(!flips.ktv); player.left(flips.kleft); $('ktv').textContent = 'TV TYPE: ' + (flips.ktv ? 'B-W' : 'colour'); $('kleft').textContent = 'LEFT DIFFICULTY: ' + (flips.kleft ? 'A' : 'B'); for (const k in flips) $(k).setAttribute('aria-pressed', flips[k]); }
 for (const k in flips) $(k).onclick = () => { flips[k] = !flips[k]; label(); $('tube').focus(); };
 $('kreset').onclick = () => { player.reset(true); setTimeout(() => player.reset(false), 100); $('tube').focus(); };
+$('kselect').onclick = () => { player.select(true); setTimeout(() => player.select(false), 100); $('tube').focus(); };
 for (const b of document.querySelectorAll('.pad button')) {
   let down = false; const press = (yes) => { if (yes === down) return; down = yes; b.classList.toggle('down', yes); player.press(Number(b.dataset.key), yes); };
   b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); press(true); });

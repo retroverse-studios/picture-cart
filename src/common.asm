@@ -11,9 +11,12 @@
 ;   button                      hold this picture, or let the timer run again
 ;   up, or the TV TYPE switch   black and white, or colour
 ;   down, or LEFT DIFFICULTY    the other version, or the first
-;   RESET, SELECT, or the button for two seconds    the title; with none, the first picture
+;   RESET, or the button for two seconds    the title; with none, the options; with neither, the first
+;   SELECT                      the options; with none, the same as RESET
 ;
-; The banks are the title, if there is one, and then for each picture its versions: colour,
+; On the title any direction, or SELECT, goes to the options.
+;
+; The banks are the title and the options, if there are any, and then for each picture its versions: colour,
 ; black and white, other, other in black and white, leaving out the ones not on the cartridge.
 ;
 ; A display program supplies two routines, at any address below $FE00:
@@ -32,6 +35,7 @@
 Start
         sei
         cld
+        ldy INTIM       ; a number that is different each time the console is switched on
         ldx #$FF
         txs
         inx
@@ -41,15 +45,23 @@ Start
         bne .clear
         dec stick       ; nothing pressed
         dec shown       ; no bank yet, so the first Step goes to the right one
-        inc seed
+        tya
+        ora #1
+        sta seed
+        ldx #Tick-Count
+.copy   lda Count,x
+        sta count,x
+        dex
+        bpl .copy
         lda #CLOSED
         sta shade
         lda SWCHB
         sta switch
         lda #$48        ; take both settings from the switches
         jsr Flip
-        lda First
+        lda begin
         sta title       ; start on the title, if there is one
+        jsr Deal
         jsr Show
 
 Frame
@@ -92,12 +104,9 @@ EndWait lda #33
         jmp Frame
 
 Choose
-        lda SWCHB       ; RESET and SELECT as one: bit 1 off if either is down
+        lda SWCHB       ; bit 1 off if RESET is down, and bit 2 if SELECT is
         and #$03
-        cmp #$03
-        beq .none
-        lda #0
-.none   and #$02
+        asl
         sta hit
         lda INPT4       ; the button: bit 0 off if it is down
         asl
@@ -130,17 +139,28 @@ Choose
         beq .show
         lda hit
         and #$03
+        bne .first
+        lda title
+        cmp options
+        beq .sit        ; on the options screen, which reads the joystick itself: see menu.asm
+        lda hit
+        and #$F4        ; (bit 3 is nothing, and looks pressed in the first frame)
         beq .sit
-        lda #0          ; start
-        sta title
-.first  lda #0
-        sta picture
-        sta held
+.select lda options     ; from the title, SELECT or any direction
+        bne .turn
+        beq .leave
+.first  jsr Deal        ; start
+        stx title
+        stx picture
+        stx held
         jmp Show
 
 .show   lda hit
-        and #$02
-        bne .leave
+        and #$06
+        cmp #$04
+        bcs .select
+        cmp #$02
+        bcs .leave
         inc long
         lda stick
         lsr
@@ -153,9 +173,9 @@ Press
         bcc .here
 .leave  lda #0
         sta long
-        lda First
+        lda home
         beq .first
-        sta title
+.turn   sta title
         bne Show
 
 .here   lda hit
@@ -172,8 +192,8 @@ Press
         bmi .other
         asl
         bmi .mono
-        lda Time
-        ora Time+1
+        lda time
+        ora time+1
         beq .stay       ; no timer
         lda held
         ora shade       ; the time starts when the picture is uncovered
@@ -187,14 +207,14 @@ Press
         bne .stay
 .on     ldx picture
         inx
-        cpx Count
+        cpx count
         bcc .to
-        ldx #0
+        jsr Again       ; all seen: shuffle them, if they are shuffled
         beq .to
 .back   ldx picture
         dex
         bpl .to
-        ldx Count
+        ldx count
         dex
 .to     stx picture
         jmp Show
@@ -215,24 +235,25 @@ Swap
         beq Switch
 ; Work out which bank is wanted.
 Show
-        lda Time
+        lda time
         sta left
-        lda Time+1
+        lda time+1
         sta left+1
-        ldx #0
-        lda title
-        bne .want
-        lda picture
-        ldx Others
+        ldx title
+        dex
+        bpl .want       ; the title or the options, in the first banks
+        ldx picture
+        lda deck,x
+        ldx others
         beq .a
         asl
         ora other
-.a      ldx Monos
+.a      ldx monos
         beq .b
         asl
         ora mono
 .b      clc
-        adc First
+        adc first
         tax
 .want   stx wanted
 .stay   rts
@@ -266,10 +287,15 @@ Flip
 ; Written in by the page
 Count   .byte 1         ; how many pictures
 Time    .word 0         ; how many frames each one stays; 0 for no timer
-First   .byte 0         ; 1 if the first bank is a title
+First   .byte 0         ; how many banks come before the pictures: the title and the options
 Monos   .byte 0         ; 1 if every picture has a black and white version
 Others  .byte 0         ; 1 if every picture has another version
+Begin   .byte 0         ; what the console starts on. 0: the pictures. 1: the first bank
+Home    .byte 0         ; and what holding the button goes back to
+Options .byte 0         ; 1 or 2: the bank with the options, counting from 1. 0 if there is none
+Order   .byte 0         ; 1 if the pictures are shuffled
 Style   .byte 0         ; what happens between pictures: see move.asm
+Tick    .byte 0         ; which of the times on the options screen Time is
 Mount   .byte 0         ; the colour beside the picture
 Sign    ds 3, 0         ; marks a 64K cartridge as one. Never run
 
