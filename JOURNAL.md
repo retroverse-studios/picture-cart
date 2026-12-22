@@ -58,3 +58,11 @@ Michael remembered why his first thought, running Chris Martin's Python in the b
 - Right on the joystick went backwards.
 - Frames were a line short for one type of picture, because each type finished at a different point in its last line.
 - Some two-picture cartridges were taken for another type of cartridge by both emulators, Stella included, because of what the picture's bytes happened to be. The fix for that then went round in a circle for ever on a picture made to provoke it, and had to be fixed itself.
+
+### 10. A title, options, and playing it in the page
+
+Michael asked for a play in browser option, and for "a simple title page (the user can enter the title, gradient, fire to start)" with options such as scanlines, flicker, and black and white or colour on the console's buttons. He pointed at Title Cart for ideas.
+
+The title uses Title Cart's letters, and the player is Title Cart's too. Following his standing rule, each switch also has a joystick move. The options cost space: each one stores a second copy of every picture, because there is no time to change colours while drawing.
+
+The first version of the page had both switches the wrong way round. The browser test found it: a picture that should have been in colour was grey.

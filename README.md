@@ -4,7 +4,7 @@
 
 **[Open Picture Cart](https://picture-cart.retroverse.studio/)**
 
-A web page that turns photos into a cartridge file. Put one picture on it, or up to 16 that change on a timer or with the joystick. Your photos stay on your computer: there is no upload and no server.
+A web page that turns photos into a cartridge file. Put one picture on it, or up to 16 that change on a timer or with the joystick. Add a title screen, a black and white version for the TV TYPE switch, and scanlines or a steady version for the left difficulty switch. Play it in the page or save the file. Your photos stay on your computer: there is no upload and no server.
 
 | Type | Pixels | |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ A web page that turns photos into a cartridge file. Put one picture on it, or up
 | Steady | 48 × 192 | No flicker. Best for a title screen |
 | Full screen | 40 × 192 | Edge to edge, in wide blocks. No flicker |
 
-Every line has two colours of its own. The cartridges need no extra chips, and use standard bank switching: 4K for one picture, 8K for two, 16K for four, 32K for eight, 64K for sixteen.
+Every line has two colours of its own. The cartridges need no extra chips, and use standard bank switching: 4K for each picture, title and extra version, up to 64K.
 
 Still to come: pictures packed for use as title or cutaway screens in other games. [`docs/spec.md`](docs/spec.md) has the plan.
 
@@ -34,6 +34,9 @@ make kernel   # after a change to a src/*.asm file
 | [`src/wide.asm`](src/wide.asm), [`steady.asm`](src/steady.asm), [`full.asm`](src/full.asm) | The three programs that draw a picture |
 | [`src/core/convert.js`](src/core/convert.js) | Photo to picture: cropping, choosing colours, placing dots |
 | [`src/core/cart.js`](src/core/cart.js) | Pictures to cartridge, and the preview |
+| [`src/core/title.js`](src/core/title.js) | The title screen. Its letters come from [Title Cart](https://github.com/retroverse-studios/title-cart) |
+| [`src/core/settle.js`](src/core/settle.js) | Keeps a picture's bytes from passing for another type of cartridge |
+| [`src/player.js`](src/player.js), [`src/worker.js`](src/worker.js) | The emulator in the page |
 | [`src/app.js`](src/app.js), [`page/page.html`](page/page.html) | The page |
 | [`test/`](test/), [`tools/`](tools/) | The checks, and the scripts that build things |
 | [`JOURNAL.md`](JOURNAL.md) | What was asked, tried and decided |
@@ -50,7 +53,7 @@ Others whose work this rests on:
 
 - The 48-pixel picture, made by drawing both sprites three times and changing them as they are drawn, is a long-standing technique among 2600 programmers. Andrew Davie, Eckhard Stolberg and Thomas Jentzsch are the names the Optimizer credits for its own version, and Davie's Interleaved ChronoColour (2003) showed how far pictures on this machine can go.
 - Steve Wright's *Stella Programmer's Guide* and Andrew Towers' notes on the TIA explain the hardware.
-- [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner (MIT) supplies the NTSC colours and the emulator the tests use, and [dasm](https://dasm-assembler.github.io/) assembles the program.
+- [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner (MIT) supplies the NTSC colours and the emulator that the page and the tests use, and [dasm](https://dasm-assembler.github.io/) assembles the program.
 - The dots are spread with Floyd and Steinberg's error diffusion or a Bayer pattern, and colours are compared in Björn Ottosson's Oklab.
 - [Dithertron](https://8bitworkshop.com/dithertron/) by Steven Hugg turns pictures into graphics for many old machines, and Nick Bild built a [2600 photo frame](https://hackaday.io/project/202729-atari-2600-digital-photo-frame) around a Raspberry Pi Pico.
 

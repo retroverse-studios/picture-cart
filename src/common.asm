@@ -4,8 +4,17 @@
 ; full.asm, which include this file last and names.asm first). This part sits at the same addresses in all of them, so
 ; the program can switch banks in the middle of it and carry on in the next bank.
 ;
-; It keeps the TV in step, reads the joystick and decides which picture is showing:
-; left and right change it, the button holds it or lets it go, and a timer moves it on.
+; It keeps the TV in step, reads the joystick and the console's switches, and decides which
+; bank is showing. On the title, the button or RESET starts. On a picture:
+;
+;   left, right                 the picture before or after
+;   button                      hold this picture, or let the timer run again
+;   up, or the TV TYPE switch   black and white, or colour
+;   down, or LEFT DIFFICULTY    the other version, or the first
+;   RESET, SELECT, or the button for two seconds    the title; with none, the first picture
+;
+; The banks are the title, if there is one, and then for each picture its versions: colour,
+; black and white, other, other in black and white, leaving out the ones not on the cartridge.
 ;
 ; A display program supplies two routines, at any address below $FE00:
 ;
@@ -31,7 +40,13 @@ Start
         inx
         bne .clear
         dec stick       ; nothing pressed
-        jsr Show        ; the first picture, whichever bank the console started in
+        lda SWCHB
+        sta switch
+        lda #$48        ; take both settings from the switches
+        jsr Flip
+        lda First
+        sta title       ; start on the title, if there is one
+        jsr Show        ; the right bank, whichever the console started in
 
 Frame
         lda #2
@@ -60,28 +75,86 @@ Frame
         bne .under
         jmp Frame
 
-; Which picture next? Falls into Show when it changes.
 Choose
-        lda SWCHA
+        lda SWCHB       ; RESET and SELECT as one: bit 1 off if either is down
+        and #$03
+        cmp #$03
+        beq .none
+        lda #0
+.none   and #$02
+        sta hit
+        lda INPT4       ; the button: bit 0 off if it is down
+        asl
+        lda #0
+        rol
+        ora hit
+        sta hit
+        lda SWCHA       ; right, left, down and up: bits 7 to 4, off if pressed
         and #$F0
-        ldx INPT4       ; bit 7 off: the button is down
-        bpl .down
-        ora #$01
-.down   tax
+        ora hit
+        tax
         eor stick       ; what changed,
         and stick       ; and was up before: what has just been pressed
+        sta hit
         stx stick
-        lsr             ; the button?
+
+        lda SWCHB
+        eor switch
+        and #$48
+        beq .same
+        tax
+        lda SWCHB
+        sta switch
+        txa
+        jsr Flip
+        jmp Show
+.sit    rts
+.same
+        lda title
+        beq .show
+        lda hit
+        and #$03
+        beq .sit
+        lda #0          ; start
+        sta title
+.first  lda #0
+        sta picture
+        sta held
+        beq Show
+
+.show   lda hit
+        and #$02
+        bne .leave
+        inc long
+        lda stick
+        lsr
+        bcc .down
+        lda #0
+        sta long
+.down   lda long
+        cmp #120
+        bcc .here
+.leave  lda #0
+        sta long
+        lda First
+        beq .first
+        sta title
+        bne Show
+
+.here   lda hit
+        lsr
         bcc .move
-        pha
-        lda held
+        lda held        ; the button
         eor #1
         sta held
-        pla
-.move   asl
-        bmi .on         ; bit 7: right
+.move   lda hit
+        bmi .on
         asl
-        bmi .back       ; bit 6: left
+        bmi .back
+        asl
+        bmi .other
+        asl
+        bmi .mono
         lda Time
         ora Time+1
         beq .stay       ; no timer
@@ -94,30 +167,81 @@ Choose
         lda left
         ora left+1
         bne .stay
-.on     ldx bank
+.on     ldx picture
         inx
         cpx Count
         bcc .to
         ldx #0
         beq .to
-.back   ldx bank
+.back   ldx picture
         dex
         bpl .to
         ldx Count
         dex
-.to     stx bank
+.to     stx picture
+        jmp Show
+.mono   lda mono
+        eor #1
+        sta mono
+        bpl Show
+.other  lda other
+        eor #1
+        sta other
+
+; Work out the bank and go to it.
 Show
         lda Time
         sta left
         lda Time+1
         sta left+1
-        ldx bank
+        ldx #0
+        lda title
+        bne Switch
+        lda picture
+        ldx Others
+        beq .a
+        asl
+        ora other
+.a      ldx Monos
+        beq .b
+        asl
+        ora mono
+.b      clc
+        adc First
+        tax
 Switch  lda $FFF8,x     ; the page writes in the address for the size of cartridge
 .stay   rts
+
+; A: which switches to read, bit 3 TV TYPE and bit 6 LEFT DIFFICULTY. The first is off for
+; black and white. The second is on for position A, which shows the other version.
+Flip
+        tax
+        and #$08
+        beq .left
+        lda SWCHB
+        lsr
+        lsr
+        lsr
+        and #1
+        eor #1
+        sta mono
+.left   txa
+        and #$40
+        beq .done
+        lda SWCHB
+        rol
+        rol
+        rol
+        and #1
+        sta other
+.done   rts
 
 ; Written in by the page
 Count   .byte 1         ; how many pictures
 Time    .word 0         ; how many frames each one stays; 0 for no timer
+First   .byte 0         ; 1 if the first bank is a title
+Monos   .byte 0         ; 1 if every picture has a black and white version
+Others  .byte 0         ; 1 if every picture has another version
 Sign    ds 3, 0         ; marks a 64K cartridge as one. Never run
 
         ORG $FFFA

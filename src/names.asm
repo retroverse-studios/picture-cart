@@ -27,13 +27,20 @@ HMOVE   = $2A
 HMCLR   = $2B
 INPT4   = $3C
 SWCHA   = $280
+SWCHB   = $282
 INTIM   = $284
 TIM64T  = $296
 
 frame   = $80           ; goes up by one each frame
-bank    = $81           ; the picture showing, from 0
+picture = $81           ; the picture showing, from 0
 left    = $82           ; frames until the next picture (2 bytes)
 held    = $84           ; not 0: the timer is stopped
-stick   = $85           ; the joystick and button as they were last frame
+stick   = $85           ; the joystick, button, RESET and SELECT as they were last frame
+hit     = $86           ; which of them have just been pressed
+title   = $87           ; not 0: the title is showing
+mono    = $88           ; 1: the black and white version of each picture
+other   = $89           ; 1: its second version
+switch  = $8A           ; the console's other switches as they were
+long    = $8B           ; how many frames the button has been down
 
         SEG CODE

@@ -5,8 +5,9 @@ run() { name=$1; shift; "$@" > "build/test-$name.log" 2>&1 || touch "build/test-
 rm -f build/test-*.failed
 for t in cart show convert type; do run $t node --test "test/$t.test.mjs" & done
 run page node tools/test-page.mjs &
+run play node tools/test-play.mjs &
 wait
-for t in cart show convert type page; do
+for t in cart show convert type page play; do
   if [ -e "build/test-$t.failed" ]; then echo "FAILED: $t"; cat "build/test-$t.log"; bad=1; else echo "passed: $t"; fi
 done
 [ -z "$bad" ]

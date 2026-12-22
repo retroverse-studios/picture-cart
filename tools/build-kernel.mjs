@@ -14,7 +14,7 @@ for (const kind of ['steady', 'wide', 'full']) {
   const rom = fs.readFileSync(bin), at = {};
   for (const l of fs.readFileSync(sym, 'utf8').split('\n')) { const m = l.match(/^([A-Z]\w*)\s+([0-9a-f]{4})\s/i); if (m && parseInt(m[2], 16) >= 0xf000) at[m[1]] = parseInt(m[2], 16) & 0xfff; }
   // The shared part must sit at the same addresses in every bank.
-  const here = ['Start', 'Frame', 'Choose', 'Show', 'Switch', 'Count', 'Time', 'Sign'].map((n) => at[n]).join();
+  const here = ['Start', 'Frame', 'Choose', 'Show', 'Switch', 'Count', 'Time', 'First', 'Monos', 'Others', 'Sign'].map((n) => at[n]).join();
   if (here !== (common ??= here)) throw new Error(kind + ': the shared part has moved');
   if (at.Sign + 3 > 0xfe0) throw new Error('the shared part runs into the bank-switch addresses');
   out[kind] = { at, code: rom.toString('base64') };

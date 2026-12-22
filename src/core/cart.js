@@ -13,7 +13,7 @@ export const KINDS = {
   steady: { wide: 48, dot: 1, left: 56, duty: 1 },
   full: { wide: 40, dot: 4, left: 0, duty: 1 },
 };
-export const MOST = 16;                                    // pictures on one cartridge
+export const MOST = 16;                                    // banks on one cartridge, each with one picture
 
 // The sizes of cartridge: how many 4K banks, and the first bank-switch address.
 const SIZES = [{ banks: 1, hot: 0xfff8 }, { banks: 2, hot: 0xfff8 }, { banks: 4, hot: 0xfff6 }, { banks: 8, hot: 0xfff4 }, { banks: 16, hot: 0xffe0 }];
@@ -26,10 +26,18 @@ function bankOf(pic) {
   return { rom, at };
 }
 
-// One or more pictures, one to a bank. seconds: how long each stays, 0 for joystick only.
-export function buildCart(pics, seconds = 0) {
-  if (!pics.length || pics.length > MOST) throw new Error('1 to ' + MOST + ' pictures');
-  const { banks, hot } = sizeFor(pics.length), out = new Uint8Array(banks * 4096), time = pics.length > 1 ? Math.round(seconds * 60) : 0, made = pics.map(bankOf);
+// How many banks a show needs, or more than MOST if it does not fit.
+export const banksFor = (count, { title, mono, other }) => (title ? 1 : 0) + count * (mono ? 2 : 1) * (other ? 2 : 1);
+
+// pics: the pictures, one to a bank. In options:
+//   title     a picture to start on
+//   mono      black and white versions of the pictures, in the same order
+//   other     second versions (steady, or with scanlines); otherMono, those in black and white
+//   seconds   how long each picture stays, 0 for joystick only
+export function buildCart(pics, { title, mono, other, otherMono, seconds = 0 } = {}) {
+  const all = [...(title ? [title] : []), ...pics.flatMap((p, i) => [p, ...(mono ? [mono[i]] : []), ...(other ? [other[i]] : []), ...(other && mono ? [otherMono[i]] : [])])];
+  if (!pics.length || all.length > MOST) throw new Error(`1 to ${MOST} banks, not ${all.length}`);
+  const { banks, hot } = sizeFor(all.length), out = new Uint8Array(banks * 4096), time = pics.length > 1 ? Math.round(seconds * 60) : 0, made = all.map(bankOf);
   for (let b = 0; b < banks; b++) {
     const { rom, at } = made[b % made.length];              // spare banks repeat a picture and are never shown
     out.set(rom, b * 4096);
@@ -37,11 +45,18 @@ export function buildCart(pics, seconds = 0) {
     put(at.Switch + 1, hot & 255, hot >> 8);
     put(at.Count, pics.length);
     put(at.Time, time & 255, time >> 8);
+    put(at.First, title ? 1 : 0); put(at.Monos, mono ? 1 : 0); put(at.Others, other ? 1 : 0);
     put(at.Sign, b);                                        // so that no two banks are the same: emulators take a repeat for a smaller cartridge
     // What tells emulators that a 64K cartridge is type EF: its name, or an instruction that switches banks
     if (banks === 16) { put(0xff8, 0x45, 0x46, 0x45, 0x46); put(at.Sign, 0xad, 0xe0, 0xff); }
   }
   return out;
+}
+
+// The same picture with every second line dark
+export function scanlines(pic) {
+  const dark = (list) => list.map((c, y) => (y & 1 ? 0 : c));
+  return { ...pic, ink: dark(pic.ink), paper: dark(pic.paper) };
 }
 
 const LINEAR = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), ENCODE = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);

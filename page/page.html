@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; media-src blob:; img-src data: blob:; connect-src 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Picture Cart: your photos as an Atari 2600 cartridge</title>
 <meta name="description" content="Turn photos into a cartridge file for the Atari 2600: one picture, or a slideshow of up to 16. It all happens in your browser, and nothing is uploaded.">
@@ -18,7 +18,7 @@ body{margin:0;background:var(--back);color:var(--ink);font:17px/1.55 "Avenir Nex
 .top{background:var(--top)}
 h1{font-size:clamp(44px,7vw,84px);line-height:.95;letter-spacing:-.03em;margin:0 0 14px;font-weight:800}
 h2{font-size:26px;line-height:1.15;margin:0 0 10px}p+h2{margin-top:30px}
-h3{font-size:18px;margin:24px 0 8px}h3:first-child{margin-top:0}
+h3{font-size:18px;margin:24px 0 8px}.panel>h3:first-child{margin-top:0}
 p{margin:0 0 14px;max-width:66ch}a{color:var(--link)}
 .lede{font-size:clamp(18px,2vw,21px);max-width:52ch;margin-bottom:clamp(20px,3vw,32px)}
 .two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
@@ -47,6 +47,9 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 .knobs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.knobs button{border-color:#7fa19d;color:#fff;font-size:14px;padding:0 14px}.set :focus-visible{outline-color:var(--top)}button:disabled{opacity:.4;cursor:default}
 .small{margin-top:10px}.small button{min-height:44px;font-size:15px}[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){#flickbox{display:none}}
+input[type=text]{width:100%;min-height:44px;font:inherit;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+#tube{position:relative;aspect-ratio:160/112;background:#000;border-radius:10px;overflow:hidden}.set #tube canvas{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto}.knobs .lit{background:var(--top);border-color:var(--top);color:var(--ink)}#size{font-weight:700;margin:0 0 4px}
+table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-top:1px solid var(--line);vertical-align:top}td:first-child{font-weight:700}
 </style>
 </head>
 <body>
@@ -54,11 +57,14 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 <h1>Picture Cart</h1>
 <p class="lede">Turn your photos into a cartridge file for the Atari 2600. Put one on it, or up to 16 that change by themselves or with the joystick.</p>
 <div class="two">
-<div class="set"><canvas id="tv" width="160" height="192" role="img" aria-label="Your picture as the Atari 2600 would show it"></canvas><p id="note"></p><label class="check" id="flickbox"><input type="checkbox" id="flick"> Show the flicker (flashing)</label><div id="strip" role="group" aria-label="Pictures on the cartridge"></div><div class="knobs"><button type="button" id="earlier">Move earlier</button><button type="button" id="later">Move later</button><button type="button" id="remove">Remove</button></div></div>
+<div class="set"><canvas id="tv" width="160" height="192" role="img" aria-label="Your picture as the Atari 2600 would show it"></canvas>
+<div id="playing" hidden><div id="tube" tabindex="0" aria-label="The television. It takes the arrow keys and Space."><canvas id="live"></canvas></div><p>Click the screen, then use the arrow keys and Space.</p><div class="knobs"><button type="button" id="kreset">RESET</button><button type="button" id="ktv" aria-pressed="false">TV TYPE: colour</button><button type="button" id="kleft" aria-pressed="false">LEFT DIFFICULTY: B</button><button type="button" id="koff" class="lit">Back to editing</button></div></div>
+<div id="editing"><p id="note"></p><label class="check" id="flickbox"><input type="checkbox" id="flick"> Show the flicker (flashing)</label><div id="strip" role="group" aria-label="Pictures on the cartridge"></div><div class="knobs"><button type="button" id="earlier">Move earlier</button><button type="button" id="later">Move later</button><button type="button" id="remove">Remove</button></div></div></div>
 <main class="panel">
 <h3>1. Your photos</h3>
 <div class="drop" id="drop"><p id="which">Drop photos here, any size. They stay on this computer: there is no upload.</p><input type="file" id="file" accept="image/*" multiple><label class="btn" for="file">Add photos</label></div>
 
+<div id="look">
 <h3>2. How it fits</h3>
 <div class="row">
 <label><span>Picture type</span><select id="kind"><option value="wide">Detailed: 96 wide, flickers</option><option value="steady">Steady: 48 wide, no flicker</option><option value="full">Full screen: 40 wide blocks, no flicker</option></select></label>
@@ -82,10 +88,24 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 
 <div class="do small"><button type="button" id="all">Use this look for every picture</button><button type="button" id="reset">Reset this picture</button></div>
 
+</div>
+
 <h3>4. The cartridge</h3>
 <label><span>Change the picture</span><select id="seconds"><option value="3">Every 3 seconds</option><option value="5" selected>Every 5 seconds</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="0">Only with the joystick</option></select></label>
-<p class="hint" id="size"></p>
-<div class="do"><button type="button" class="go" id="save">Save the cartridge</button><button type="button" id="png">Save this preview</button></div>
+<label class="check"><input type="checkbox" id="titled"> Start with a title</label>
+<div class="row" id="titlebox" hidden>
+<label><span>First line</span><input type="text" id="t1" maxlength="10" value="MY" autocomplete="off" spellcheck="false"></label>
+<label><span>Second line</span><input type="text" id="t2" maxlength="10" value="PICTURES" autocomplete="off" spellcheck="false"></label>
+<label><span>How to start</span><input type="text" id="t3" maxlength="10" value="PRESS FIRE" autocomplete="off" spellcheck="false"></label>
+<label><span>Colours</span><select id="tlook"></select></label>
+<label class="check"><input type="checkbox" id="tbehind"> Colours behind black letters</label>
+<label class="check"><input type="checkbox" id="thints" checked> List the options below</label>
+</div>
+<div class="row" style="margin-top:8px"><label class="check"><input type="checkbox" id="mono"> Black and white option</label>
+<label><span>Second option</span><select id="other"><option value="">None</option><option value="lines">Scanlines</option><option value="steady">Steady, without the flicker</option></select></label></div>
+<p class="hint">Each option adds another copy of every picture. On the cartridge, joystick up or the TV TYPE switch changes to black and white. Joystick down or the left difficulty switch turns the second option on.</p>
+<p id="size"></p>
+<div class="do"><button type="button" class="go" id="play">Play it here</button><button type="button" class="go" id="save">Save the cartridge</button><button type="button" id="png">Save this preview</button></div>
 <p id="msg" role="status"></p>
 </main>
 </div></div></header>
@@ -99,8 +119,8 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 <h2>Getting a good picture</h2>
 <p>Pick a photo with one clear subject and zoom in on it. A line that crosses three strong colours has to give one up, so a plain background helps.</p></div>
 <div><h2>Playing the cartridge</h2>
-<p>With more than one picture, left and right on the joystick change it, and the button holds the one showing until you press it again. The pictures go round and start over.</p>
-<p>You get a <code>.bin</code> file for NTSC consoles, 4K for each picture: 4K, 8K, 16K, 32K or 64K. Open it in <a href="https://stella-emu.github.io/">Stella</a>, where the arrow keys and Space are the joystick, or copy it to a flash cartridge such as a Harmony.</p>
+<table><tr><td>On the title</td><td>The button or RESET starts</td></tr><tr><td>Left, right</td><td>The picture before or after</td></tr><tr><td>Button</td><td>Hold this picture, and press again to let it go</td></tr><tr><td>Up, or TV TYPE</td><td>Black and white, or colour</td></tr><tr><td>Down, or left difficulty</td><td>The second option on or off</td></tr><tr><td>RESET, SELECT, or the button for two seconds</td><td>Back to the title, or to the first picture</td></tr></table>
+<p>You get a <code>.bin</code> file for NTSC consoles, 4K for each picture, title and extra version, up to 64K. Open it in <a href="https://stella-emu.github.io/">Stella</a>, where the arrow keys and Space are the joystick and F2 is RESET (Fn and F2 on a Mac laptop), or copy it to a flash cartridge such as a Harmony.</p>
 <h2>How it works</h2>
 <p>The console has no picture memory. A program feeds the TV line by line, as the beam moves. The page tries every pair of the console's 128 colours on every line, and keeps the pair whose mixes come closest to your photo.</p>
 <h2>Another tool to try</h2>
@@ -110,10 +130,11 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 <footer class="band foot"><div class="in">
 <h2>Who made this</h2>
 <p>Picture Cart, this page and its words were made by generative AI models under the direction of Michael Borck of <a href="https://retroverse.studio/">RetroVerse Studios</a>, a long-time watcher of the 2600 scene. <a href="https://github.com/retroverse-studios/picture-cart/blob/main/AI-USE.md">AI-USE.md</a> says which parts, and how they are checked. The code is on <a href="https://github.com/retroverse-studios/picture-cart">GitHub</a>, MIT licence.</p>
-<p>Drawing pictures like these is an old craft among 2600 programmers, and some of them are named in the <a href="https://github.com/retroverse-studios/picture-cart#credits">credits</a>. The colours come from <a href="https://github.com/6502ts/6502.ts">6502.ts</a> by Christian Speckner. More of our 2600 work is at <a href="https://2600.retroverse.studio/">2600.retroverse.studio</a>.</p>
+<p>Drawing pictures like these is an old craft among 2600 programmers, and some of them are named in the <a href="https://github.com/retroverse-studios/picture-cart#credits">credits</a>. The colours and the emulator come from <a href="https://github.com/6502ts/6502.ts">6502.ts</a> by Christian Speckner. More of our 2600 work is at <a href="https://2600.retroverse.studio/">2600.retroverse.studio</a>.</p>
 <p>This page is not made or approved by Atari.</p>
 <details><summary>Licences</summary><pre>/*NOTICES*/</pre></details>
 </div></footer>
+<script type="text/plain" id="worker">/*WORKER*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

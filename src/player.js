@@ -1,0 +1,25 @@
+// Plays a cartridge in the page, with 6502.ts's Stellerator (MIT, Christian Speckner and
+// contributors). It runs the bytes it is given and fetches nothing.
+import * as stelleratorModule from '6502.ts/lib/web/embedded/stellerator/Stellerator';
+
+let Stellerator = stelleratorModule;
+while (typeof Stellerator !== 'function' && 'Stellerator' in Stellerator) Stellerator = Stellerator.Stellerator;
+while (typeof Stellerator !== 'function' && 'default' in Stellerator) Stellerator = Stellerator.default;
+const TYPES = { 4: 'vanilla_4k', 8: 'bankswitch_8k_F8', 16: 'bankswitch_16k_F6', 32: 'bankswitch_32k_F4', 64: 'bankswitch_64k_EF' };
+
+export function mount({ canvas, worker, keys }) {
+  const s = new Stellerator(canvas, worker, {
+    keyboardTarget: keys, fullscreenViaKeyboard: false, pauseViaKeyboard: false, resetViaKeyboard: false,
+    enableGamepad: true, paddleViaMouse: false, enableTouch: true, pauseViaTouch: false, fullscreenViaTouch: false,
+    tvEmulation: 'composite', scalingMode: 'qis', phosphorLevel: 0.4, scanlineLevel: 0.15, volume: 0,
+  }), panel = () => s.getControlPanel();
+  return {
+    async start(rom) { if ((await s.run(rom, 'ntsc', { cartridgeType: TYPES[rom.length / 1024] })) === 'error') throw s.lastError() || new Error('it gave no reason'); s.resize(); },
+    reset(down) { panel().reset().toggle(down); },
+    // The emulator's switches are "on" for the console's low side: black and white, and B
+    colour(on) { panel().color().toggle(!on); },
+    left(a) { panel().difficultyPlayer1().toggle(!a); },
+    resize() { s.resize(); },
+    stop() { return s.stop(); },
+  };
+}

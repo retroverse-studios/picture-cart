@@ -14,7 +14,7 @@ Everything happens in the browser. The page is one file and sends nothing.
 | 2 | Picture frame: several photos on one cartridge, changing on a timer or with the joystick | Built |
 | 3 | Game kit: a picture as assembly files that a game can call for a title or cutaway screen | Proposed |
 | 4 | 96-wide pictures, which flicker, and 40-wide full-screen ones | Built |
-| 5 | A title screen, options on the cartridge, and playing it in the page | Next |
+| 5 | A title screen, options on the cartridge, and playing it in the page | Built |
 
 ## Stage 1: one picture
 
@@ -63,6 +63,13 @@ The pair is chosen mostly from the photo, with a quarter of the error passed dow
 - **Full screen**, 40 wide: the playfield, written twice a line. Blocks are four times as wide as a sprite's pixels.
 - The Atari 2600 Image Optimizer has a 96-wide mode, and a model had read how it works. So [`src/wide.asm`](../src/wide.asm) was written by a separate session from a description of the picture and the hardware documents.
 
+## Stage 5: title, options and playing
+
+- **Title.** One or two lines of up to ten letters, a line that says how to start, a run of colour in the letters or behind them, and a list of the options. It is a full-screen picture that the page draws, so it needs no program of its own.
+- **Options.** A black and white version of every picture, and a second one: scanlines (every other line dark), or steady instead of flickering. Each is another bank for each picture, because changing colours while drawing would not fit in a line. 16 banks hold a title and seven pictures with one option, or three with two.
+- **Every switch has a joystick move.** TV TYPE is up, left difficulty is down, RESET is the button held for two seconds. Flipping a switch sets the option, so whichever moved last wins.
+- **Playing.** 6502.ts runs the cartridge in the page, with buttons for the switches.
+
 ## Not planned
 
 - An ARM chip in the cartridge.
@@ -71,4 +78,3 @@ The pair is chosen mostly from the photo, with a quarter of the error passed dow
 ## Open questions
 
 - PAL colours and timing.
-- Whether the page should run the cartridge as well as preview it.
