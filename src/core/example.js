@@ -1,4 +1,5 @@
-// The picture the page opens with: a lighthouse at dusk, drawn by this program, 240 x 320.
+// A lighthouse at dusk, drawn by this program, 240 x 320: a hard picture, for the tests. The page
+// opens with a photo, page/earthrise.jpg, and falls back on this.
 export function example() {
   const width = 240, height = 320, data = new Uint8ClampedArray(width * height * 4);
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t)));

@@ -16,6 +16,7 @@ const canvasOf = (photo) => { const c = document.createElement('canvas'); c.widt
 const picture = (name, photo, look, canvas = canvasOf(photo)) => ({ name, photo, look, canvas, made: {}, pic: null, busy: null });
 // pic: the picture as last converted, which is behind `look` for a moment after a change.
 // made: a promise for each version of it, for the settings as they are now.
+const EXAMPLE = { ...DEFAULTS, kind: 'steady', dither: 'pattern', colour: 1.5 };   // what suits the example photo
 let onTitle = false;                                       // the title is being shown, not list[now]
 let list = [{ ...picture('example', example(), { ...DEFAULTS }), example: true }], now = 0;
 let unsaved = false; const touched = () => { unsaved = !list[0].example; };
@@ -86,7 +87,7 @@ function show() {
   const free = [p.photo.width - f.w > 1, p.photo.height - f.h > 1];
   $('tv').style.cursor = free[0] || free[1] ? 'grab' : ''; $('tv').style.touchAction = free[1] ? 'none' : free[0] ? 'pan-y' : '';
   $('x').disabled = !free[0]; $('y').disabled = !free[1];
-  $('note').textContent = `${own ? p.name + '.' : 'An example. Add a photo to see yours.'} ${f.wide} × ${f.lines} pixels.${own && (free[0] || free[1]) ? ' Drag the picture to move the photo.' : ''}`;
+  $('note').textContent = `${own ? p.name + '.' : 'An example: Earthrise, by NASA. Add a photo to see yours.'} ${f.wide} × ${f.lines} pixels.${own && (free[0] || free[1]) ? ' Drag the picture to move the photo.' : ''}`;
   $('smallnote').textContent = own ? p.name : 'An example';
 }
 let ticking = false;
@@ -141,7 +142,7 @@ function sizes() {
   $('size').textContent = bad ? `The title can't draw ${bad}. It has letters, numbers and - . ! ' / + & ? :` : fits ? `${list.length === 1 ? 'One picture' : list.length + ' pictures'}, a ${sizeFor(n).banks * 4}K cartridge.` : `That needs ${n} banks and a cartridge has ${MOST}. Take out ${list.length > 1 ? 'some pictures or ' : ''}an option.`;
   $('size').classList.toggle('bad', !fits || !!bad); $('save').disabled = $('play').disabled = making || !fits || !!bad; $('project').disabled = !!list[0].example;
 }
-function changed() { if (onTitle) return; const p = list[now]; p.look = read(); touched(); show(); redo(p); }
+function changed() { if (onTitle) return; const p = list[now]; p.look = read(); p.changed = true; touched(); show(); redo(p); }
 
 const LARGEST = 1024;                                      // the photo is kept at this size at most: plenty for 96 dots, zoomed in
 async function photoFrom(file) {
@@ -164,7 +165,7 @@ async function open(files) {
       continue;
     }
     if (!room()) { left++; continue; }
-    try { const got = await photoFrom(file); add(file.name.replace(/\.[^.]*$/, '') || 'picture', got, { ...read(), zoom: 1, x: 0.5, y: 0.5 }); }   // a new photo starts with the look you are using
+    try { const got = await photoFrom(file); add(file.name.replace(/\.[^.]*$/, '') || 'picture', got, { ...(list[0].example && !list[0].changed ? DEFAULTS : read()), zoom: 1, x: 0.5, y: 0.5 }); }   // a new photo starts with the look you are using
     catch { bad.push(`This browser could not read ${file.name} as a picture. A JPG or PNG should work.`); }
   }
   touched(); arrange();
@@ -224,7 +225,7 @@ $('earlier').onclick = () => move(-1);
 $('later').onclick = () => move(1);
 $('remove').onclick = () => { list.splice(now, 1); touched(); now = Math.min(now, list.length - 1); arrange(); };
 $('all').onclick = () => { const { zoom, x, y, ...look } = read(); touched(); for (const p of list) { p.look = { ...p.look, ...look }; redo(p); } arrange(); say('Every picture now has this look. Each keeps its own zoom and position.'); };
-$('reset').onclick = () => { list[now].look = { ...DEFAULTS }; touched(); redo(list[now]); arrange(); say(''); };
+$('reset').onclick = () => { list[now].look = { ...(list[now].example ? EXAMPLE : DEFAULTS) }; touched(); redo(list[now]); arrange(); say(''); };
 // --- a picture for somebody's own game ---
 const kitCalled = () => kitName($('kitname').value || (onTitle ? 'title' : list[now].name));
 $('language').addEventListener('input', () => show());
@@ -246,4 +247,9 @@ $('png').onclick = async () => {
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(from, 0, 0, c.width, c.height);
   c.toBlob((b) => save(b, name));
 };
-arrange(); seeing.observe($('tv')); seeing.observe($('panel'));
+// The example is a photo carried in the page. If the browser cannot read it, the drawn one stays
+(async () => {
+  try { const got = await photoFrom(new Blob([Uint8Array.from(atob($('example').textContent), (c) => c.charCodeAt(0))], { type: 'image/jpeg' })); if (list[0].example) list = [{ ...picture('example', got.photo, { ...EXAMPLE }, got.canvas), example: true }]; } catch {}
+  arrange();
+})();
+seeing.observe($('tv')); seeing.observe($('panel'));

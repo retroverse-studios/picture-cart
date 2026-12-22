@@ -3,17 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { deflateSync, crc32 } from 'node:zlib';
 import { chrome } from './chrome.mjs';
 import { differences, play } from './emulator.mjs';
+import { png } from './png.mjs';
 
-
-function png(width, height, at) {
-  const raw = Buffer.alloc((width * 3 + 1) * height); for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) raw.set(at(x, y), y * (width * 3 + 1) + 1 + x * 3);
-  const part = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), o = Buffer.alloc(b.length + 8); o.writeUInt32BE(d.length); b.copy(o, 4); o.writeUInt32BE(crc32(b), b.length + 4); return o; };
-  const head = Buffer.alloc(13); head.writeUInt32BE(width); head.writeUInt32BE(height, 4); head.set([8, 2], 8);
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), part('IHDR', head), part('IDAT', deflateSync(raw)), part('IEND', Buffer.alloc(0))]);
-}
 fs.mkdirSync('build', { recursive: true });
 fs.writeFileSync('build/test photo.png', png(300, 200, (x, y) => [x * 0.8, y, 255 - x * 0.8]));
 fs.writeFileSync('build/second.png', png(1200, 900, (x, y) => [y / 4, 255 - y / 4, x / 5]));
@@ -25,7 +18,7 @@ try {
   await c.idle();
   const first = await c.js(shown);
   await c.choose('build/test photo.png');
-  assert.ok(await c.until('document.getElementById("note").textContent.startsWith("test photo")', 5000), 'the photo opens'); await c.idle();
+  assert.ok(await c.until('document.getElementById("note").textContent.startsWith("test photo")', 5000), 'the photo opens'); await c.idle(); assert.equal(await c.js('document.getElementById("kind").value'), 'wide', 'as Detailed, whatever the example is');
   const set = async (id, value) => { await c.js(`(()=>{const e=document.getElementById('${id}');e.value='${value}';e.dispatchEvent(new Event('input',{bubbles:true}));return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})()`); await c.idle(); };
   let last = await c.js(shown); assert.notEqual(last, first);
   for (const [id, value] of [['kind', 'steady'], ['kind', 'full'], ['kind', 'wide'], ['shape', 'stretch'], ['shape', 'photo'], ['shape', 'square'], ['zoom', '2'], ['x', '0.9'], ['y', '0.1'], ['colours', '0'], ['colours', 'all'], ['dither', 'pattern'], ['dither', 'none'], ['dither', 'spread'], ['shrink', 'crisp'], ['brightness', '0.3'], ['contrast', '0.4'], ['colour', '0.3'], ['sharpen', '2']]) {

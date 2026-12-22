@@ -7,6 +7,8 @@ import { inflateSync } from 'node:zlib';
 import { chrome } from './chrome.mjs';
 import { differences, play } from './emulator.mjs';
 import { basic, game } from './game.mjs';
+import { png } from './png.mjs';
+import { example } from '../src/core/example.js';
 
 const c = await chrome(pathToFileURL(path.resolve('site/index.html')).href), shown = 'Array.from(document.getElementById("tv").getContext("2d").getImageData(0,0,160,192).data).join()';
 const set = (id, value) => c.js(`(()=>{const e=document.getElementById('${id}'),v=${JSON.stringify(value)};if(typeof v==='boolean')e.checked=v;else e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})()`).then(() => c.idle());
@@ -23,7 +25,9 @@ async function live() {
   return { colour: colour / Math.max(1, lit), lit: lit / (w * h) };
 }
 const settles = async (ok, what) => { let v; for (let i = 0; i < 40; i++) { v = await live(); if (ok(v)) return v; await c.wait(100); } assert.fail(what + ' ' + JSON.stringify(v)); };
+fs.mkdirSync('build/play', { recursive: true }); const drawn = example(); fs.writeFileSync('build/play/example.png', png(drawn.width, drawn.height, (x, y) => drawn.data.subarray((y * drawn.width + x) * 4, (y * drawn.width + x) * 4 + 3)));   // the lighthouse: bright and full of colour
 try {
+  await c.idle(); await c.choose('build/play/example.png'); assert.ok(await c.until('document.getElementById("note").textContent.startsWith("example.")', 5000)); await c.idle();
   await set('kind', 'full'); assert.equal(await c.js('document.getElementById("strip").hidden'), true);
   await set('titled', true); assert.ok((await text('size')).includes('8K')); assert.equal(await text('note'), 'The title.');
   const first = await c.js(shown); await set('t1', 'our'); const second = await c.js(shown); assert.notEqual(second, first);

@@ -9,7 +9,7 @@ const bundle = async (f) => {
   for (const i of Object.keys(r.metafile.inputs)) { const m = i.match(/^.*node_modules\/((?:@[^/]+\/)?[^/]+)/); if (m) used.add(m[0]); }
   return r.outputFiles[0].text.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
 };
-const inside = { APP: await bundle('app.js'), WORKER: await bundle('worker.js'), CONVERTER: await bundle('converter.js') };
+const inside = { APP: await bundle('app.js'), WORKER: await bundle('worker.js'), CONVERTER: await bundle('converter.js'), EXAMPLE: fs.readFileSync('page/earthrise.jpg').toString('base64') };
 const notices = [...used].sort().map((d) => {
   const p = JSON.parse(fs.readFileSync(d + '/package.json', 'utf8')), f = fs.readdirSync(d).find((n) => /^(licen[cs]e|copying)/i.test(n));
   const readme = f ? '' : (fs.readFileSync(d + '/README.md', 'utf8').match(/\n[^\n]*licen[cs]e[^\n]*\n[\s\S]*Permission is hereby[\s\S]*/i)?.[0] ?? '').trim();   // some keep it there

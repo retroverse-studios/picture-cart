@@ -8,7 +8,7 @@ Some people in the Atari 2600 scene would rather not use or support things made 
 - **Spec.** Wrote [`docs/spec.md`](docs/spec.md) from a conversation with me, and suggested the name.
 - **Cartridge programs.** Wrote the 6502 assembly in [`src/`](src/): the shared part, and one program for each type of picture.
 - **Code.** Wrote the converter, the page, the build and the tests.
-- **Example picture.** Wrote the program that draws the lighthouse the page opens with.
+- **Example pictures.** Suggested NASA's Earthrise for the page to open with, and cropped it. Wrote the program that draws the lighthouse used in the tests.
 - **Text.** Wrote the page's words, the README, the journal and this file.
 
 ## What I did
@@ -17,7 +17,7 @@ I asked for a way to show a photo on a 2600. When the search found a tool that a
 
 ## What AI did not make
 
-The techniques, the hardware knowledge and the tools this rests on. The [credits](README.md#credits) name them.
+The techniques, the hardware knowledge and the tools this rests on, and the example photo, which is NASA's. The [credits](README.md#credits) name them.
 
 No code comes from the Atari 2600 Image Optimizer. Its repository has no overall licence, so its code is not ours to reuse. The model that wrote this project's first version had read parts of it, including the assembly it makes for two of its picture modes. One of those is a 96-wide flickering picture. The program for ours, [`src/wide.asm`](src/wide.asm), was written by a separate session that was told not to look at the Optimizer and was given only a description of the picture and the hardware documents. That is stated here so that anyone can compare the two.
 

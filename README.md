@@ -58,6 +58,7 @@ Others whose work this rests on:
 
 - The 48-pixel picture, made by drawing both sprites three times and changing them as they are drawn, is a long-standing technique among 2600 programmers. Andrew Davie, Eckhard Stolberg and Thomas Jentzsch are the names the Optimizer credits for its own version, and Davie's Interleaved ChronoColour (2003) showed how far pictures on this machine can go.
 - Steve Wright's *Stella Programmer's Guide* and Andrew Towers' notes on the TIA explain the hardware.
+- The example photo is [Earthrise](https://images.nasa.gov/details/as08-14-2383) (AS08-14-2383), taken by the crew of Apollo 8 on 24 December 1968. Credit: NASA. [`page/earthrise.jpg`](page/earthrise.jpg) is a part of it. NASA does not endorse this project.
 - [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner (MIT) supplies the NTSC and PAL colours and the emulator that the page and the tests use, and [dasm](https://dasm-assembler.github.io/) assembles the program.
 - The tests build Catch the coin with [batari-basic](https://www.npmjs.com/package/batari-basic) by Haroldo O. Pinheiro (GPL-3.0), which carries batari Basic by Fred Quimby and contributors. It is not part of the page.
 - The dots are spread with Floyd and Steinberg's error diffusion or a Bayer pattern, and colours are compared in Björn Ottosson's Oklab.
@@ -71,4 +72,4 @@ The code, the spec and the words here were written by generative AI models under
 
 ## Licence
 
-[MIT](LICENSE) for everything written here. The pictures you make are yours. This project is not made or approved by Atari.
+[MIT](LICENSE) for everything written here. NASA's photo is not covered by it. The pictures you make are yours. This project is not made or approved by Atari.

@@ -89,3 +89,9 @@ The first four were faults. The README still said the game pictures were to come
 - **Flicker.** The new tests failed on the flicker preview while the computer was busy. The old way chose which half to show from the clock, and at exactly 30 frames a second that is always the same half. It had been there since the flicker was added.
 - **PAL.** The program did not have to change, only the waits and times the page writes into it. The tests then said the picture had moved after a second. It had not: the emulator starts counting its screen two lines later once it has seen 50 frames, and the sync signals stay 312 lines apart.
 - **Neighbours.** Film to Atari and two other projects use this one's converter and tests directly. PAL was added beside what they use, and the NTSC program is the same to the byte.
+
+### 15. A real photo
+
+The page opened with a lighthouse that the model's own program drew. Beside its original it looked streaky, because its sky changes colour on every line. The model suggested NASA's Earthrise, one clear subject on black, and Michael said yes. The lighthouse stays in the tests, where a hard picture is useful.
+
+The model's advice was half wrong. A subject on black loses one of each line's two colours to the black, and as a Detailed picture the Earth came out as a plain grey shape. A row of crops and settings, side by side, found what works: Steady, in a tall strip where the Earth fills most of the width.
