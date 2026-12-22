@@ -1,0 +1,52 @@
+# Picture Cart
+
+*Your photo as an Atari 2600 cartridge.*
+
+A web page that turns a photo into a 4K cartridge file. The picture is 48 pixels wide and up to 192 lines tall, with two colours of its own on every TV line, and it does not flicker. Your photo stays on your computer: there is no upload and no server.
+
+Still to come: several photos on one cartridge, and pictures packed for use as title or cutaway screens in other games. [`docs/spec.md`](docs/spec.md) has the plan.
+
+## Building it
+
+You need Node, and dasm if you change the cartridge program.
+
+```
+make          # site/index.html, the whole tool in one file
+make test     # runs cartridges in an emulator, then tries the page in Chrome
+make serve    # http://localhost:8602
+make kernel   # after a change to src/kernel.asm
+```
+
+| Path | What it is |
+| --- | --- |
+| [`docs/spec.md`](docs/spec.md) | What it does, how, and what comes next |
+| [`src/kernel.asm`](src/kernel.asm) | The 6502 program inside the cartridge |
+| [`src/core/convert.js`](src/core/convert.js) | Photo to picture: cropping, choosing colours, placing dots |
+| [`src/core/cart.js`](src/core/cart.js) | Picture to cartridge, and the preview |
+| [`src/app.js`](src/app.js), [`page/page.html`](page/page.html) | The page |
+| [`test/`](test/), [`tools/`](tools/) | The checks, and the scripts that build things |
+| [`JOURNAL.md`](JOURNAL.md) | What was asked, tried and decided |
+
+## Credits
+
+**[Atari 2600 Image Optimizer](https://github.com/chjmartin2/atari-2600-image-converter)** (formerly Chrono2) by Chris Martin came first. It is a desktop program that turns pictures into 2600 cartridges in 22 ways, and if you want wider pictures or more colours, try it. Finding it shaped this project: Picture Cart is a web page and aims at slideshows and game screens because the Optimizer already covers so much else.
+
+Before this project started, a generative AI model read the Optimizer's documentation and part of its source, to see what it could do. The repository has no overall licence, so its code belongs to its authors and is not ours to reuse. Nothing from it is copied here: the cartridge program, the converter and the page were written for this project. If you see anything that looks otherwise, please [open an issue](https://github.com/retroverse-studios/picture-cart/issues).
+
+Others whose work this rests on:
+
+- The 48-pixel picture, made by drawing both sprites three times and changing them as they are drawn, is a long-standing technique among 2600 programmers. Andrew Davie, Eckhard Stolberg and Thomas Jentzsch are the names the Optimizer credits for its own version, and Davie's Interleaved ChronoColour (2003) showed how far pictures on this machine can go.
+- Steve Wright's *Stella Programmer's Guide* and Andrew Towers' notes on the TIA explain the hardware.
+- [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner (MIT) supplies the NTSC colours and the emulator the tests use, and [dasm](https://dasm-assembler.github.io/) assembles the program.
+- The dots are spread with Floyd and Steinberg's error diffusion or a Bayer pattern, and colours are compared in Björn Ottosson's Oklab.
+- [Dithertron](https://8bitworkshop.com/dithertron/) by Steven Hugg turns pictures into graphics for many old machines, and Nick Bild built a [2600 photo frame](https://hackaday.io/project/202729-atari-2600-digital-photo-frame) around a Raspberry Pi Pico.
+
+## Who made this, and how
+
+I have watched the Atari 2600 scene for years and I am not an expert on this machine. The people above are.
+
+The code, the spec and the words here were written by generative AI models under my direction. [`AI-USE.md`](AI-USE.md) has the details.
+
+## Licence
+
+[MIT](LICENSE) for everything written here. The pictures you make are yours. This project is not made or approved by Atari.

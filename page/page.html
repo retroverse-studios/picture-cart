@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Picture Cart: your photo as an Atari 2600 cartridge</title>
+<meta name="description" content="Turn a photo into a cartridge file that shows it on an Atari 2600. It all happens in your browser, and your photo is never uploaded.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2312282c' d='M1 0h14v16H1z'/%3E%3Cpath fill='%23ff9d7a' d='M3 2h10v9H3z'/%3E%3Cpath fill='%23fff3b8' d='M5 4h3v3H5z'/%3E%3Cpath fill='%231d6b6b' d='M3 8h10v3H3z'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--ink:#12282c;--top:#8fd3c8;--paper:#fff;--back:#e9f3f1;--line:#b3cbc7;--soft:#466065;--link:#0b5a66;--bad:#a5230f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--back);color:var(--ink);font:17px/1.55 "Avenir Next",Avenir,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.top{background:var(--top)}
+h1{font-size:clamp(44px,7vw,84px);line-height:.95;letter-spacing:-.03em;margin:0 0 14px;font-weight:800}
+h2{font-size:26px;line-height:1.15;margin:0 0 10px}p+h2{margin-top:30px}
+h3{font-size:18px;margin:24px 0 8px}h3:first-child{margin-top:0}
+p{margin:0 0 14px;max-width:66ch}a{color:var(--link)}
+.lede{font-size:clamp(18px,2vw,21px);max-width:52ch;margin-bottom:clamp(20px,3vw,32px)}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+.set{background:var(--ink);color:#fff;border-radius:18px;padding:16px;position:sticky;top:16px}
+.set canvas{display:block;width:100%;aspect-ratio:160/112;border-radius:10px;image-rendering:pixelated;background:#000}
+.set p{margin:12px 0 0;font-size:15px}
+.panel{background:var(--paper);border-radius:18px;padding:clamp(18px,2.4vw,28px)}
+button,.btn{font:inherit;font-size:16px;font-weight:700;line-height:1.1;min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.go{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.drop{border:2px dashed var(--soft);border-radius:12px;padding:14px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.drop.over{background:#dff3ee}.drop p{margin:0;flex:1 1 180px;overflow-wrap:anywhere}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=file]:focus-visible+.btn{outline:3px solid var(--link);outline-offset:3px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 18px}
+label span{display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px}
+label output{font-weight:400;color:var(--soft)}
+select{font:inherit;width:100%;min-height:44px;padding:0 10px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:700}.check input{width:22px;height:22px;accent-color:var(--link)}
+.do{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.do button{flex:1 1 150px;min-height:50px}
+#msg{margin:12px 0 0;min-height:1.6em;font-weight:600}.bad{color:var(--bad)}.hint{font-size:15px;color:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(26px,4vw,60px)}
+.foot{background:var(--ink);color:#d9ebe8;font-size:15px}.foot a{color:var(--top)}.foot p{max-width:84ch}.foot pre{white-space:pre-wrap;font-size:13px;max-height:300px;overflow:auto}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
+@media(max-width:880px){.two,.cols{grid-template-columns:minmax(0,1fr)}.set{position:static}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in">
+<h1>Picture Cart</h1>
+<p class="lede">Turn a photo into a cartridge file for the Atari 2600. The picture is 48 pixels wide, with two colours of its own on every TV line, and it holds still: no flicker.</p>
+<div class="two">
+<div class="set"><canvas id="tv" width="160" height="192" role="img" aria-label="Your picture as the Atari 2600 would show it"></canvas><p id="note">An example. Choose a photo to see yours.</p></div>
+<main class="panel">
+<h3>1. Your photo</h3>
+<div class="drop" id="drop"><p id="which">Drop a photo here. It stays on this computer: there is no upload.</p><input type="file" id="file" accept="image/*"><label class="btn" for="file">Choose photo</label></div>
+
+<h3>2. How it fits</h3>
+<div class="row">
+<label><span>Shape</span><select id="shape"><option value="photo">The photo's own shape</option><option value="square">Square</option><option value="portrait">Portrait, 3 by 4</option><option value="tall">Full height of the screen</option></select></label>
+<label><span>Zoom <output></output></span><input type="range" id="zoom" min="1" max="6" step="0.05" value="1"></label>
+<label><span>Left to right</span><input type="range" id="x" min="0" max="1" step="0.01" value="0.5"></label>
+<label><span>Top to bottom</span><input type="range" id="y" min="0" max="1" step="0.01" value="0.5"></label>
+</div>
+
+<h3>3. How it looks</h3>
+<div class="row">
+<label><span>Colours</span><select id="colours"></select></label>
+<label><span>In-between shades</span><select id="dither"><option value="spread">Scattered dots</option><option value="pattern">Patterned dots</option><option value="none">None, flat colours</option></select></label>
+<label><span>Brightness <output></output></span><input type="range" id="brightness" min="-1" max="1" step="0.02" value="0"></label>
+<label><span>Contrast <output></output></span><input type="range" id="contrast" min="-1" max="1" step="0.02" value="0"></label>
+<label><span>Colour strength <output></output></span><input type="range" id="colour" min="0" max="2" step="0.02" value="1"></label>
+<label><span>Sharpness <output></output></span><input type="range" id="sharpen" min="0" max="2" step="0.05" value="0.5"></label>
+</div>
+<label class="check"><input type="checkbox" id="levels" checked> Use the full range from dark to light</label>
+
+<div class="do"><button type="button" class="go" id="save">Save the cartridge</button><button type="button" id="png">Save the preview</button><button type="button" id="reset">Start over</button></div>
+<p id="msg" role="status"></p>
+</main>
+</div></div></header>
+
+<section class="band"><div class="in cols">
+<div><h2>What you get</h2>
+<p>A 4K <code>.bin</code> file for NTSC consoles. Open it in <a href="https://stella-emu.github.io/">Stella</a>, or copy it to a flash cartridge such as a Harmony.</p>
+<h2>Getting a good picture</h2>
+<p>Pick a photo with one clear subject and zoom in on it. A wide photo ends up small, because the picture can only be 48 pixels across. Square and portrait crops use more of the screen.</p>
+<p>Each line has two colours and the dots between them. A line that crosses three strong colours has to give one up.</p></div>
+<div><h2>How it works</h2>
+<p>The console has no picture memory. A program feeds the TV line by line, as the beam moves. Here it draws both of the console's sprites three times, side by side, and swaps their contents while they are being drawn. That makes 48 pixels.</p>
+<p>The page tries every pair of the console's 128 colours on every line, and keeps the pair whose mixes come closest to your photo.</p>
+<h2>Another tool to try</h2>
+<p><a href="https://github.com/chjmartin2/atari-2600-image-converter">Atari 2600 Image Optimizer</a> by Chris Martin is a desktop program with 22 kinds of picture, including wider ones and ones that mix more colours by flickering.</p></div>
+</div></section>
+
+<footer class="band foot"><div class="in">
+<h2>Who made this</h2>
+<p>Picture Cart, this page and its words were made by generative AI models under the direction of Michael Borck of <a href="https://retroverse.studio/">RetroVerse Studios</a>, a long-time watcher of the 2600 scene. <a href="https://github.com/retroverse-studios/picture-cart/blob/main/AI-USE.md">AI-USE.md</a> says which parts, and how they are checked.</p>
+<p>The 48-pixel picture is an old technique of the 2600's own programmers, and the people who wrote it down are named in the <a href="https://github.com/retroverse-studios/picture-cart#credits">credits</a>. The colours come from <a href="https://github.com/6502ts/6502.ts">6502.ts</a> by Christian Speckner. More of our 2600 work is at <a href="https://2600.retroverse.studio/">2600.retroverse.studio</a>.</p>
+<p>This page is not made or approved by Atari.</p>
+<details><summary>Licences</summary><pre>/*NOTICES*/</pre></details>
+</div></footer>
+<script>/*APP*/</script>
+</body>
+</html>

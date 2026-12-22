@@ -1,0 +1,40 @@
+# Journal
+
+What was asked, what came back, what was turned down and why, in the order it happened. Newest at the bottom. Michael's words are shortened and tidied; where they are in quotation marks, only spelling and slips are changed. "The model" is the generative AI model in the session. This is the raw material for a `MAKING-OF.md` later.
+
+The full record of each session is kept on Michael's machine in `journal-raw/`, which is not in git.
+
+## 2026-12-22, session 1: from a question to a working page
+
+### 1. Does it exist?
+
+Michael asked whether anything converts a JPG or PNG to show on a 2600, in as much detail as possible, over about 60% of the screen, in one colour at different brightnesses. "Does something already exist? Is it possible?" If not: name it and make it, with a spec, an AI statement and a journal.
+
+The model searched and found Chris Martin's Atari 2600 Image Optimizer, updated in October 2026. One of its 22 modes is 96 pixels wide, exactly 60% of the screen. So the model did not start a project. It said what the tool does and what it had not found: a simple web page, and a slideshow. It suggested the name Ninety-Six.
+
+### 2. Colour, a picture frame, and screens for games
+
+Michael: "I'm not worried about grey or single colour, I actually thought that would be a restriction." He asked for a web page to the tool, and whether it could roll through photos like a picture frame or give a picture to another game, for a title or a cutaway screen.
+
+The model read part of the Optimizer's source. It saves one picture as a whole cartridge, and does neither. Its repository has no overall licence, so putting a page on it was ruled out. The model proposed our own page and a new name, **Picture Cart**, beside Title Cart. The order: 48 wide first because it is steady, then slideshow, game kit, and 96 wide last.
+
+### 3. A good open source citizen
+
+Michael said yes, and asked how to do it properly: "acknowledgment of Chris Martin's tool", our own code, and MIT or another permissive licence. "I just want to be a good open source citizen."
+
+Decided: MIT, like the other tools. The credits put the Optimizer first and say that a model had read part of its source. The downloaded copy was deleted before any code was written. The 96-wide mode, the one whose workings the model had read closely, will be written in a later session that has not seen that source.
+
+### 4. The cartridge
+
+Both colours changing on every line needs 79 cycles in a plain loop and a line has 76. Drawing two lines per loop shares the counting and fits exactly. A search through every starting position of the sprites found the one that matched the wanted picture with no wrong pixels.
+
+### 5. The converter
+
+The first pictures were bright, sharp and full of coloured streaks. Each line's rounding error was passed whole to the next, which overcorrected. Choosing the colours mostly from the photo calmed it. The automatic range was also too strong and washed out skies, so it was eased.
+
+A test then caught the automatic range changing the colour of a flat, plain photo. It now leaves those alone.
+
+### 6. The model's mistakes
+
+- Two searches of the Optimizer's files failed on a shell quirk and had to be run again before the slideshow question could be answered.
+- It linked Title Cart's installed packages into this project just before installing its own, which could have altered Title Cart. It checked: nothing there changed.
