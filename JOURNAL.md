@@ -38,3 +38,7 @@ A test then caught the automatic range changing the colour of a flat, plain phot
 
 - Two searches of the Optimizer's files failed on a shell quirk and had to be run again before the slideshow question could be answered.
 - It linked Title Cart's installed packages into this project just before installing its own, which could have altered Title Cart. It checked: nothing there changed.
+
+### 7. Online
+
+While the first version was being finished, Michael pointed picture-cart.retroverse.studio at GitHub Pages. The model took that as the word to publish, and put up the repo and the page.
