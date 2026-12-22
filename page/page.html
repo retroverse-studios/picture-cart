@@ -46,6 +46,8 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 #strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}#strip button{padding:3px;border-color:transparent;background:#000;border-radius:8px}#strip button[aria-pressed=true]{border-color:var(--top)}#strip canvas{border-radius:4px}
 .knobs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.knobs button{border-color:#7fa19d;color:#fff;font-size:14px;padding:0 14px}.set :focus-visible{outline-color:var(--top)}button:disabled{opacity:.4;cursor:default}
 .small{margin-top:10px}.small button{min-height:44px;font-size:15px}[hidden]{display:none!important}
+.pad{display:grid;grid-template-columns:repeat(4,1fr) 1.6fr;gap:8px;margin-top:10px}.pad button{min-height:52px;padding:0;border-color:#7fa19d;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.pad .down{background:var(--top);color:var(--ink)}.pad .fire{border-color:#ff9d7a}
+dialog{border:0;border-radius:18px;padding:clamp(18px,3vw,28px);max-width:min(480px,calc(100vw - 32px));color:var(--ink)}dialog::backdrop{background:rgba(18,40,44,.7)}dialog .do{margin-top:8px}
 @media(prefers-reduced-motion:reduce){#flickbox{display:none}}
 input[type=text]{width:100%;min-height:44px;font:inherit;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 #tube{position:relative;aspect-ratio:160/112;background:#000;border-radius:10px;overflow:hidden}.set #tube canvas{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto}.knobs .lit{background:var(--top);border-color:var(--top);color:var(--ink)}#size{font-weight:700;margin:0 0 4px}
@@ -58,7 +60,9 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <p class="lede">Turn your photos into a cartridge file for the Atari 2600. Put one on it, or up to 16 that change by themselves or with the joystick.</p>
 <div class="two">
 <div class="set"><canvas id="tv" width="160" height="192" role="img" aria-label="Your picture as the Atari 2600 would show it"></canvas>
-<div id="playing" hidden><div id="tube" tabindex="0" aria-label="The television. It takes the arrow keys and Space."><canvas id="live"></canvas></div><p>Click the screen, then use the arrow keys and Space.</p><div class="knobs"><button type="button" id="kreset">RESET</button><button type="button" id="ktv" aria-pressed="false">TV TYPE: colour</button><button type="button" id="kleft" aria-pressed="false">LEFT DIFFICULTY: B</button><button type="button" id="koff" class="lit">Back to editing</button></div></div>
+<div id="playing" hidden><div id="tube" tabindex="0" role="group" aria-label="The television. It takes the arrow keys and Space."><canvas id="live"></canvas></div><p>Use these buttons, or click the screen and use the arrow keys and Space.</p>
+<div class="pad" role="group" aria-label="Joystick"><button type="button" data-key="37" aria-label="Joystick left">◀</button><button type="button" data-key="38" aria-label="Joystick up">▲</button><button type="button" data-key="40" aria-label="Joystick down">▼</button><button type="button" data-key="39" aria-label="Joystick right">▶</button><button type="button" data-key="32" class="fire">FIRE</button></div>
+<div class="knobs"><button type="button" id="kreset">RESET</button><button type="button" id="ktv" aria-pressed="false">TV TYPE: colour</button><button type="button" id="kleft" aria-pressed="false">LEFT DIFFICULTY: B</button><button type="button" id="koff" class="lit">Back to editing</button></div></div>
 <div id="editing"><p id="note"></p><label class="check" id="flickbox"><input type="checkbox" id="flick"> Show the flicker (flashing)</label><div id="strip" role="group" aria-label="Pictures on the cartridge"></div><div class="knobs"><button type="button" id="earlier">Move earlier</button><button type="button" id="later">Move later</button><button type="button" id="remove">Remove</button></div></div></div>
 <main class="panel">
 <h3>1. Your photos</h3>
@@ -70,7 +74,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <label><span>Picture type</span><select id="kind"><option value="wide">Detailed: 96 wide, flickers</option><option value="steady">Steady: 48 wide, no flicker</option><option value="full">Full screen: 40 wide blocks, no flicker</option></select></label>
 <label><span>Fit</span><select id="shape"><option value="fill">Fill it, cropping the photo</option><option value="stretch">Stretch the whole photo to fill it</option><option value="photo">Keep the photo's shape</option><option value="square">Square</option></select></label>
 <label><span>Height</span><select id="tall"><option value="192">Whole screen, 192 lines</option><option value="128">Two thirds, 128 lines</option><option value="96">Half, 96 lines</option><option value="64">One third, 64 lines</option></select></label>
-<label><span>Zoom <output></output></span><input type="range" id="zoom" min="1" max="6" step="0.05" value="1"></label>
+<label for="zoom"><span>Zoom <output aria-hidden="true"></output></span><input type="range" id="zoom" min="1" max="6" step="0.05" value="1"></label>
 <label><span>Left to right</span><input type="range" id="x" min="0" max="1" step="0.01" value="0.5"></label>
 <label><span>Top to bottom</span><input type="range" id="y" min="0" max="1" step="0.01" value="0.5"></label>
 </div>
@@ -80,10 +84,10 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <label><span>Colours</span><select id="colours"></select></label>
 <label><span>In-between shades</span><select id="dither"><option value="spread">Scattered dots</option><option value="pattern">Patterned dots</option><option value="none">None, flat colours</option></select></label>
 <label><span>Shrinking the photo</span><select id="shrink"><option value="smooth">Smooth, for photos</option><option value="crisp">Crisp, for logos and pixel art</option></select></label>
-<label><span>Brightness <output></output></span><input type="range" id="brightness" min="-1" max="1" step="0.02" value="0"></label>
-<label><span>Contrast <output></output></span><input type="range" id="contrast" min="-1" max="1" step="0.02" value="0"></label>
-<label><span>Colour strength <output></output></span><input type="range" id="colour" min="0" max="2" step="0.02" value="1"></label>
-<label><span>Sharpness <output></output></span><input type="range" id="sharpen" min="0" max="2" step="0.05" value="0.5"></label>
+<label for="brightness"><span>Brightness <output aria-hidden="true"></output></span><input type="range" id="brightness" min="-1" max="1" step="0.02" value="0"></label>
+<label for="contrast"><span>Contrast <output aria-hidden="true"></output></span><input type="range" id="contrast" min="-1" max="1" step="0.02" value="0"></label>
+<label for="colour"><span>Colour strength <output aria-hidden="true"></output></span><input type="range" id="colour" min="0" max="2" step="0.02" value="1"></label>
+<label for="sharpen"><span>Sharpness <output aria-hidden="true"></output></span><input type="range" id="sharpen" min="0" max="2" step="0.05" value="0.5"></label>
 </div>
 <label class="check"><input type="checkbox" id="levels" checked> Use the full range from dark to light</label>
 
@@ -120,7 +124,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 
 <section class="band"><div class="in cols">
 <div><h2>The three types</h2>
-<p><b>Detailed</b> is 96 pixels wide, 60% of the screen. The console can only draw 48 of them at once, so it shows half the columns on one frame and half on the next. You see all of it, with some flicker, and dots look softer because each is lit half the time.</p>
+<p><b>Detailed</b> is 96 pixels wide, 60% of the screen. The console can only draw 48 of them at once, so it shows half the columns on one frame and half on the next. You see all of it, with some flicker, and dots look softer because each is lit half the time. If flashing could trouble anyone who will be watching, choose Steady.</p>
 <p><b>Steady</b> is 48 pixels wide and does not flicker. It is the best choice for a title screen, or for a tall, narrow crop.</p>
 <p><b>Full screen</b> reaches every edge. Its 40 blocks are wide and one TV line tall, so it suits skies, sunsets and bold shapes more than faces.</p>
 <p>All three have up to 192 lines, and two colours of their own on every line.</p>
@@ -137,10 +141,16 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <p><a href="https://github.com/chjmartin2/atari-2600-image-converter">Atari 2600 Image Optimizer</a> by Chris Martin is a desktop program with 22 kinds of picture, including ones that mix more colours by flickering and ones for cartridges with extra chips.</p></div>
 </div></section>
 
+<dialog id="flash" aria-labelledby="flashhead"><h2 id="flashhead">This cartridge flashes</h2>
+<p>A Detailed picture flickers 30 times a second. That can trouble people with photosensitive epilepsy or migraine.</p>
+<div class="do"><button type="button" class="go" id="calm">Play without flashing</button><button type="button" id="flashing">Play with flashing</button><button type="button" id="flashno">Cancel</button></div>
+<p class="hint" style="margin:12px 0 0">Without flashing, Detailed pictures play as Steady ones, 48 wide. The cartridge you save does not change.</p></dialog>
+
 <footer class="band foot"><div class="in">
 <h2>Who made this</h2>
 <p>Picture Cart, this page and its words were made by generative AI models under the direction of Michael Borck of <a href="https://retroverse.studio/">RetroVerse Studios</a>, a long-time watcher of the 2600 scene. <a href="https://github.com/retroverse-studios/picture-cart/blob/main/AI-USE.md">AI-USE.md</a> says which parts, and how they are checked. The code is on <a href="https://github.com/retroverse-studios/picture-cart">GitHub</a>, MIT licence.</p>
 <p>Drawing pictures like these is an old craft among 2600 programmers, and some of them are named in the <a href="https://github.com/retroverse-studios/picture-cart#credits">credits</a>. The colours and the emulator come from <a href="https://github.com/6502ts/6502.ts">6502.ts</a> by Christian Speckner. More of our 2600 work is at <a href="https://2600.retroverse.studio/">2600.retroverse.studio</a>.</p>
+<p>More tools like this one, for photos, songs, films and any file at all, are at <a href="https://2600-goggles.retroverse.studio/">2600 Goggles</a>.</p>
 <p>This page is not made or approved by Atari.</p>
 <details><summary>Licences</summary><pre>/*NOTICES*/</pre></details>
 </div></footer>

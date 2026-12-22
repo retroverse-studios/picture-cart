@@ -14,7 +14,7 @@ A web page that turns photos into a cartridge file. Put one picture on it, or up
 
 Every line has two colours of its own. The cartridges need no extra chips, and use standard bank switching: 4K for each picture, title and extra version, up to 64K.
 
-Still to come: pictures packed for use as title or cutaway screens in other games. [`docs/spec.md`](docs/spec.md) has the plan.
+It also saves a picture as source code, in batari Basic or assembly, to use as a title or cutaway screen in a game of your own. [`docs/spec.md`](docs/spec.md) says how it all works.
 
 ## Building it
 

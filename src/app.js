@@ -25,13 +25,14 @@ const make = (p) => { if (!p.pic) { p.pic = convert(p.photo, p.look); p.extra = 
 
 // --- the title and the options ---
 const options = () => ({ title: $('titled').checked, mono: $('mono').checked, other: $('other').value });
-const version = (p, name) => { const pic = make(p); return (p.extra[name] ??= { mono: () => convert(p.photo, { ...p.look, colours: 0 }), lines: () => scanlines(pic), linesMono: () => scanlines(version(p, 'mono')), steady: () => (p.look.kind === 'wide' ? convert(p.photo, { ...p.look, kind: 'steady' }) : pic), steadyMono: () => (p.look.kind === 'wide' ? convert(p.photo, { ...p.look, kind: 'steady', colours: 0 }) : version(p, 'mono')) }[name]()); };
+const version = (p, name) => { const pic = make(p); return (p.extra[name] ??= { mono: () => convert(p.photo, { ...p.look, colours: 0 }), lines: () => scanlines(pic), linesMono: () => scanlines(version(p, 'mono')), steady: () => (p.look.kind === 'wide' ? convert(p.photo, { ...p.look, kind: 'steady' }) : pic), steadyMono: () => (p.look.kind === 'wide' ? convert(p.photo, { ...p.look, kind: 'steady', colours: 0 }) : version(p, 'mono')), steadyLines: () => scanlines(version(p, 'steady')), steadyLinesMono: () => scanlines(version(p, 'steadyMono')) }[name]()); };
 const theTitle = () => { const { mono, other } = options(); return titlePicture({ lines: [$('t1').value, $('t2').value], look: $('tlook').value, behind: $('tbehind').checked,
   small: [$('t3').value, ...($('thints').checked ? [mono ? 'UP B-W' : '', other ? 'DOWN ' + { lines: 'LINES', steady: 'STILL' }[other] : ''] : [])] }); };
 const banks = () => banksFor(list.length, options());
-function cartridge() {
-  const { title, mono, other } = options(), of = (name) => list.map((p) => version(p, name));
-  return buildCart(list.map(make), { seconds: Number($('seconds').value), ...(title && { title: theTitle() }), ...(mono && { mono: of('mono') }), ...(other && { other: of(other) }), ...(mono && other && { otherMono: of(other + 'Mono') }) });
+// calm: with a Steady picture in place of each one that flickers
+function cartridge(calm) {
+  const { title, mono, other } = options(), calmer = { mono: 'steadyMono', lines: 'steadyLines', linesMono: 'steadyLinesMono' }, of = (name) => list.map((p) => version(p, (calm && calmer[name]) || name));
+  return buildCart(calm ? of('steady') : list.map(make), { seconds: Number($('seconds').value), ...(title && { title: theTitle() }), ...(mono && { mono: of('mono') }), ...(other && { other: of(other) }), ...(mono && other && { otherMono: of(other + 'Mono') }) });
 }
 
 // --- the preview ---
@@ -46,7 +47,7 @@ function show() {
   $('flickbox').hidden = !flickers;
   halves = flickers && $('flick').checked ? [0, 1].map((h) => new ImageData(screen(p.pic, h), 160, LINES)) : null;
   if (halves) requestAnimationFrame(flicker);
-  for (const e of document.querySelectorAll('input[type=range]')) { const o = e.parentElement.querySelector('output'); if (o) o.value = e.id === 'zoom' ? Number(e.value).toFixed(1) + '×' : Math.round(e.value * 100) + '%'; }
+  for (const e of document.querySelectorAll('input[type=range]')) { const o = e.parentElement.querySelector('output'); const v = e.id === 'zoom' ? Number(e.value).toFixed(1) + '×' : Math.round(e.value * 100) + '%'; if (o) o.value = v; e.setAttribute('aria-valuetext', v); }
   $('note').textContent = `${p.example ? 'An example. Add a photo to see yours.' : p.name + '.'} ${p.pic.wide} × ${p.pic.lines} pixels.`;
 }
 let ticking = false;
@@ -114,17 +115,29 @@ for (const id of ['mono', 'other']) $(id).addEventListener('input', arrange);
 // --- playing it ---
 let player = null, on = false; const flips = { ktv: false, kleft: false };
 function screenOn(yes) { on = yes; $('tv').hidden = $('editing').hidden = yes; $('playing').hidden = !yes; $('play').textContent = yes ? 'Play it again' : 'Play it here'; }
-$('play').onclick = async () => {
+const still = matchMedia('(prefers-reduced-motion: reduce)'); let agreed = false;   // agreed: to the flashing, for this visit
+$('play').onclick = () => { if (list.some((p) => KINDS[p.look.kind].duty < 1) && (!agreed || still.matches)) $('flash').showModal(); else start(false); };
+$('calm').onclick = () => { $('flash').close(); start(true); };
+$('flashing').onclick = () => { agreed = true; $('flash').close(); start(false); };
+$('flashno').onclick = () => $('flash').close();
+async function start(calm) {
   try {
-    flush(); const rom = cartridge(); screenOn(true); halves = null;
+    flush(); const rom = cartridge(calm); screenOn(true); halves = null;
     player ||= mount({ canvas: $('live'), keys: $('tube'), worker: URL.createObjectURL(new Blob([$('worker').textContent], { type: 'text/javascript' })) });
-    await player.start(rom); flips.ktv = flips.kleft = false; label(); $('tube').focus({ preventScroll: true }); $('tube').scrollIntoView({ block: 'nearest' }); say('Playing.');
+    await player.start(rom); flips.ktv = flips.kleft = false; label(); $('tube').focus({ preventScroll: true }); $('tube').scrollIntoView({ block: 'nearest' }); say(calm ? 'Playing, without the flashing.' : 'Playing.');
   } catch (e) { screenOn(false); show(); say('The emulator could not play it here: ' + (e.message ?? e) + '. You can still save it and use Stella.', true); }
-};
+}
 $('koff').onclick = async () => { await player.stop(); screenOn(false); show(); say(''); };
 function label() { player.colour(!flips.ktv); player.left(flips.kleft); $('ktv').textContent = 'TV TYPE: ' + (flips.ktv ? 'B-W' : 'colour'); $('kleft').textContent = 'LEFT DIFFICULTY: ' + (flips.kleft ? 'A' : 'B'); for (const k in flips) $(k).setAttribute('aria-pressed', flips[k]); }
 for (const k in flips) $(k).onclick = () => { flips[k] = !flips[k]; label(); $('tube').focus(); };
 $('kreset').onclick = () => { player.reset(true); setTimeout(() => player.reset(false), 100); $('tube').focus(); };
+for (const b of document.querySelectorAll('.pad button')) {
+  let down = false; const press = (yes) => { if (yes === down) return; down = yes; b.classList.toggle('down', yes); player.press(Number(b.dataset.key), yes); };
+  b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); press(true); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => press(false));
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+  b.addEventListener('click', (e) => { if (e.detail === 0) { press(true); setTimeout(() => press(false), 100); } });   // from the keyboard, or a screen reader
+}
 addEventListener('resize', () => { if (on) player.resize(); });
 
 for (const k of KEYS) $(k).addEventListener('input', changed);

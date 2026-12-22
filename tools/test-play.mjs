@@ -41,7 +41,16 @@ try {
   await click('ktv'); await settles((v) => v.colour > 30, 'and back');
   await click('kleft'); await settles((v) => v.lit < picture.lit * 0.93, 'the left switch darkens every second line'); await click('kleft'); await settles((v) => v.lit > picture.lit * 0.97, 'and back');
   await click('kreset'); await settles((v) => Math.abs(v.lit - title.lit) < 0.01, 'RESET goes back to the title');
+  // The page's own joystick buttons, by a real press and from the keyboard
+  const pad = async (key) => { const [x, y] = await c.js(`(()=>{const b=document.querySelector('[data-key="${key}"]');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); for (const type of ['mousePressed', 'mouseReleased']) { await c.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); await c.wait(120); } };
+  await pad(32); await settles((v) => v.lit > 0.45, 'FIRE starts it'); await pad(38); await settles((v) => v.colour < 25 && v.lit > 0.05, 'up turns it grey');
+  await c.js(`document.querySelector('[data-key="38"]').click()`); await settles((v) => v.colour > 30, 'up, without a mouse, and back');
   await click('koff'); await c.wait(200); assert.equal(await c.js('document.getElementById("tv").hidden'), false);
+  // A picture that flickers asks first
+  await c.js('document.getElementById("strip").children[1].click()'); await set('kind', 'wide'); await click('play'); assert.equal(await c.js('document.getElementById("flash").open'), true); await c.shot('build/flash.png'); await click('flashno'); assert.equal(await c.js('document.getElementById("tv").hidden'), false);
+  await click('play'); await click('calm'); assert.ok(await c.until('document.getElementById("msg").textContent==="Playing, without the flashing."', 15000), await text('msg')); await click('koff');
+  await click('play'); assert.equal(await c.js('document.getElementById("flash").open'), true, 'and asks again'); await click('flashing'); assert.ok(await c.until('document.getElementById("msg").textContent==="Playing."', 15000)); await click('koff');
+  await click('play'); assert.equal(await c.js('document.getElementById("flash").open'), false, 'until the flashing is agreed to'); assert.ok(await c.until('document.getElementById("msg").textContent==="Playing."', 15000)); await click('koff'); await set('kind', 'full');
   await set('titled', false); assert.equal(await c.js('document.getElementById("strip").hidden'), true);
   // The picture for a game: a file that batari Basic builds with Catch the coin, showing what the page showed
   await set('kind', 'steady'); const wholeSize = await text('kitsize'); await set('tall', '96'); assert.notEqual(await text('kitsize'), wholeSize); assert.ok((await text('note')).includes('96 pixels')); await set('kitname', 'Our Boat!'); await click('kit'); const kit = path.join(c.saved, 'our_boat.bas'); for (let i = 0; i < 60 && !fs.existsSync(kit); i++) await c.wait(100); await c.wait(100);

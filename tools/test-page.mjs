@@ -55,6 +55,7 @@ try {
   await c.choose('build/not-a-photo.png');
   assert.ok(await c.until('document.getElementById("msg").textContent.includes("could not read")', 5000), 'a file that is not a photo gets a message');
   await c.js('document.getElementById("reset").click()'); await c.wait(200); assert.equal(await c.js('document.getElementById("shape").value'), 'fill');
+  assert.deepEqual(await c.js(`[...document.querySelectorAll('input,select')].filter((e) => ![...e.labels].some((l) => l.textContent.trim())).map((e) => e.id)`), [], 'every control has a name');
   assert.deepEqual(c.asked.filter((u) => /^(https?|wss?):/.test(u)), [], 'nothing is asked of the network');
   assert.deepEqual(c.errors, [], 'no errors');
   assert.ok(await c.js('fetch("https://example.com/").then(()=>false,()=>true)'), 'the page may not send anything');

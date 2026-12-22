@@ -10,7 +10,7 @@ const TYPES = { 4: 'vanilla_4k', 8: 'bankswitch_8k_F8', 16: 'bankswitch_16k_F6',
 export function mount({ canvas, worker, keys }) {
   const s = new Stellerator(canvas, worker, {
     keyboardTarget: keys, fullscreenViaKeyboard: false, pauseViaKeyboard: false, resetViaKeyboard: false,
-    enableGamepad: true, paddleViaMouse: false, enableTouch: true, pauseViaTouch: false, fullscreenViaTouch: false,
+    enableGamepad: true, paddleViaMouse: false, enableTouch: false,
     tvEmulation: 'composite', scalingMode: 'qis', phosphorLevel: 0.4, scanlineLevel: 0.15, volume: 0,
   }), panel = () => s.getControlPanel();
   return {
@@ -19,6 +19,8 @@ export function mount({ canvas, worker, keys }) {
     // The emulator's switches are "on" for the console's low side: black and white, and B
     colour(on) { panel().color().toggle(!on); },
     left(a) { panel().difficultyPlayer1().toggle(!a); },
+    // The page's own buttons go the same way as the keyboard
+    press(code, down) { const e = new KeyboardEvent(down ? 'keydown' : 'keyup', { cancelable: true }); Object.defineProperty(e, 'keyCode', { value: code }); keys.dispatchEvent(e); },
     resize() { s.resize(); },
     stop() { return s.stop(); },
   };
