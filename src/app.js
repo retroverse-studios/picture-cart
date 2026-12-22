@@ -72,7 +72,7 @@ let halves = null;                                         // a flickering pictu
 function show() {
   const p = list[now], seen = onTitle ? theTitle() : p.pic, own = !onTitle && !p.example;
   if (seen) $('kitsize').textContent = `This one takes up to ${kitSize(seen, $('language').value === 'basic', KIT_KINDS.includes(seen.kind) ? seen.kind : 'steady').toLocaleString('en')} bytes of the cartridge. A shorter picture takes less.`;
-  $('look').hidden = $('before').hidden = onTitle; $('remove').disabled = onTitle;
+  $('look').hidden = $('area').hidden = onTitle; $('remove').disabled = onTitle;
   document.documentElement.style.setProperty('--shape', shape());
   paint($('tv'), seen); paint($('small'), seen); $('flicks').textContent = `Show the flicker (flashing, ${TVS[tv()].frames / 2} times a second)`;
   if (onTitle) { halves = null; $('flickbox').hidden = true; paint($('strip').children[0].firstChild, seen); $('note').textContent = $('smallnote').textContent = 'The title.'; $('tv').style.cursor = $('tv').style.touchAction = ''; return; }
@@ -81,13 +81,15 @@ function show() {
   halves = seen && flickers && $('flick').checked ? [0, 1].map((h) => new ImageData(screen(seen, h), 160, LINES)) : null;
   if (halves) requestAnimationFrame(flicker);
   for (const e of document.querySelectorAll('input[type=range]')) { const o = e.parentElement.querySelector('output'), v = e.id === 'zoom' ? Number(e.value).toFixed(1) + '×' : Math.round(e.value * 100) + '%'; if (o) o.value = v; e.setAttribute('aria-valuetext', v); }
-  // The part of the photo in use, beside what the console makes of it
-  const c = $('photo'), tall = 220, k = Math.min(tall / f.h, 330 / f.w); c.width = Math.max(1, Math.round(f.w * k)); c.height = Math.max(1, Math.round(f.h * k));
+  // The part of the photo in use, lying over what the console makes of it
+  const { left, dot } = KINDS[p.look.kind], area = $('area').style, top = (LINES - f.lines) / 2;
+  area.left = `${left / 1.6}%`; area.width = `${(f.wide * dot) / 1.6}%`; area.top = `${(top / LINES) * 100}%`; area.height = `${(f.lines / LINES) * 100}%`;
+  const c = $('photo'), k = Math.min(1, 800 / f.h, 1100 / f.w); c.width = Math.max(1, Math.round(f.w * k)); c.height = Math.max(1, Math.round(f.h * k));
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(p.canvas, f.x, f.y, f.w, f.h, 0, 0, c.width, c.height);
   const free = [p.photo.width - f.w > 1, p.photo.height - f.h > 1];
   $('tv').style.cursor = free[0] || free[1] ? 'grab' : ''; $('tv').style.touchAction = free[1] ? 'none' : free[0] ? 'pan-y' : '';
   $('x').disabled = !free[0]; $('y').disabled = !free[1];
-  $('note').textContent = `${own ? p.name + '.' : 'An example: Earthrise, by NASA. Add a photo to see yours.'} ${f.wide} × ${f.lines} pixels.${own && (free[0] || free[1]) ? ' Drag the picture to move the photo.' : ''}`;
+  $('note').textContent = `${own ? p.name + '.' : 'An example: Earthrise, by NASA. Slide the handle to compare it with the photo.'} ${f.wide} × ${f.lines} pixels.${own && (free[0] || free[1]) ? ' Drag the picture to move the photo.' : ''}`;
   $('smallnote').textContent = own ? p.name : 'An example';
 }
 let ticking = false;
@@ -102,6 +104,14 @@ function flicker(t) {
   };
   step(t);
 }
+// The handle uncovers the photo, from the left. 0: none of it, 1: all
+let split = 0;
+function compare(to) { split = Math.max(0, Math.min(1, to)); const n = Math.round(split * 100); $('area').style.setProperty('--at', split * 100 + '%'); $('split').setAttribute('aria-valuenow', n); $('split').setAttribute('aria-valuetext', n ? `${n}% photo` : 'All Atari picture'); }
+{ let grip = null; const s = $('split'), across = () => $('area').getBoundingClientRect();
+  s.addEventListener('pointerdown', (e) => { if (!e.isPrimary || e.button) return; const r = across(); grip = e.clientX - (r.left + split * r.width); s.setPointerCapture(e.pointerId); });
+  s.addEventListener('pointermove', (e) => { if (grip === null) return; const r = across(); compare((e.clientX - grip - r.left) / r.width); });
+  for (const t of ['pointerup', 'pointercancel']) s.addEventListener(t, () => { grip = null; });
+  s.addEventListener('keydown', (e) => { const to = { ArrowLeft: split - 0.05, ArrowDown: split - 0.05, ArrowRight: split + 0.05, ArrowUp: split + 0.05, Home: 0, End: 1 }[e.key]; if (to === undefined) return; e.preventDefault(); compare(to); }); }
 // Dragging the preview moves the photo under it
 let drag = null;
 $('tv').addEventListener('pointerdown', (e) => { if (onTitle || !e.isPrimary || e.button) return; const { x, y } = list[now].look; drag = { x, y, px: e.clientX, py: e.clientY }; $('tv').setPointerCapture(e.pointerId); });
@@ -154,7 +164,7 @@ async function photoFrom(file) {
 async function open(files) {
   const bad = [], notes = []; let left = 0; say('Reading…');
   const room = () => list.filter((p) => !p.example).length < MOST;
-  const add = (name, { photo, canvas }, look) => { if (list[0].example) list = []; list.push(picture(name, photo, look, canvas)); now = list.length - 1; onTitle = false; };
+  const add = (name, { photo, canvas }, look) => { if (list[0].example) { list = []; compare(0); } list.push(picture(name, photo, look, canvas)); now = list.length - 1; onTitle = false; };
   for (const file of files) {
     if (/\.picturecart$/i.test(file.name)) {
       try {
@@ -188,7 +198,7 @@ $('system').addEventListener('input', () => { touched(); for (const p of list) r
 
 // --- playing it ---
 let player = null, on = false; const flips = { ktv: false, kleft: false };
-function screenOn(yes) { on = yes; $('tv').hidden = $('editing').hidden = yes; $('playing').hidden = !yes; small(); $('play').textContent = yes ? 'Play it again' : 'Play it here'; }
+function screenOn(yes) { on = yes; $('tv').hidden = $('view').hidden = $('editing').hidden = yes; $('playing').hidden = !yes; small(); $('play').textContent = yes ? 'Play it again' : 'Play it here'; }
 const still = matchMedia('(prefers-reduced-motion: reduce)'); let agreed = false;   // agreed: to the flashing, for this visit
 $('play').onclick = () => { if (list.some((p) => KINDS[p.look.kind].duty < 1) && (!agreed || still.matches)) $('flash').showModal(); else start(false); };
 $('calm').onclick = () => { $('flash').close(); start(true); };
@@ -250,6 +260,6 @@ $('png').onclick = async () => {
 // The example is a photo carried in the page. If the browser cannot read it, the drawn one stays
 (async () => {
   try { const got = await photoFrom(new Blob([Uint8Array.from(atob($('example').textContent), (c) => c.charCodeAt(0))], { type: 'image/jpeg' })); if (list[0].example) list = [{ ...picture('example', got.photo, { ...EXAMPLE }, got.canvas), example: true }]; } catch {}
-  arrange();
+  compare(0.5); arrange();
 })();
 seeing.observe($('tv')); seeing.observe($('panel'));

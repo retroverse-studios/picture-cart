@@ -95,3 +95,7 @@ The first four were faults. The README still said the game pictures were to come
 The page opened with a lighthouse that the model's own program drew. Beside its original it looked streaky, because its sky changes colour on every line. The model suggested NASA's Earthrise, one clear subject on black, and Michael said yes. The lighthouse stays in the tests, where a hard picture is useful.
 
 The model's advice was half wrong. A subject on black loses one of each line's two colours to the black, and as a Detailed picture the Earth came out as a plain grey shape. A row of crops and settings, side by side, found what works: Steady, in a tall strip where the Earth fills most of the width.
+
+### 16. Before and after
+
+Michael asked for a bar to slide across the picture, with the original on one side and the new one on the other. It took the place of a small copy of the photo under the preview. Only the handle moves the bar, because dragging the picture already moves the photo.

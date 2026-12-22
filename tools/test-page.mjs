@@ -16,6 +16,7 @@ fs.writeFileSync('build/not-a-photo.png', 'hello');
 const c = await chrome(pathToFileURL(path.resolve('site/index.html')).href), shown = 'Array.from(document.getElementById("tv").getContext("2d").getImageData(0,0,160,192).data).join()';
 try {
   await c.idle();
+  assert.equal(await c.js('document.getElementById("split").getAttribute("aria-valuenow")'), '50', 'the example starts half uncovered');
   const first = await c.js(shown);
   await c.choose('build/test photo.png');
   assert.ok(await c.until('document.getElementById("note").textContent.startsWith("test photo")', 5000), 'the photo opens'); await c.idle(); assert.equal(await c.js('document.getElementById("kind").value'), 'wide', 'as Detailed, whatever the example is');
@@ -57,6 +58,12 @@ try {
   const [mx, my] = await c.js(`(()=>{const t=document.getElementById('tv');t.scrollIntoView({block:'center'});const r=t.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`), before = await c.js(shown);
   await mouse('mousePressed', mx, my); await mouse('mouseMoved', mx + 20, my); await mouse('mouseMoved', mx + 40, my); await mouse('mouseReleased', mx + 40, my); await c.idle();
   assert.ok(await c.js('Number(document.getElementById("x").value)') < 0.5, 'to the right shows more of the left'); assert.notEqual(await c.js(shown), before);
+  // The handle that uncovers the photo: by hand and by key, and without moving the photo
+  const at = () => c.js('Number(document.getElementById("split").getAttribute("aria-valuenow"))'); assert.equal(await at(), 0, 'your own photo starts covered');
+  const [sx, sy, wide] = await c.js(`(()=>{const r=document.getElementById('split').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,document.getElementById('area').getBoundingClientRect().width]})()`), place = await c.js('document.getElementById("x").value');
+  await mouse('mousePressed', sx + 5, sy); await mouse('mouseMoved', sx + 5 + wide * 0.3, sy); await mouse('mouseMoved', sx + 5 + wide * 0.6, sy); await mouse('mouseReleased', sx + 5 + wide * 0.6, sy);
+  assert.equal(await at(), 60); assert.equal(await c.js('document.getElementById("x").value'), place); await c.shot('build/compare.png');
+  await c.js('document.getElementById("split").focus()'); await c.key('ArrowRight', 'ArrowRight', 39, 20); assert.equal(await at(), 65); await c.key('Home', 'Home', 36, 20); assert.equal(await at(), 0);
   // PAL: a file that says so, 312 lines, and the colours of the preview
   await click('all'); await set('kind', 'steady'); await click('earlier'); await set('system', 'pal'); const pal = (await c.js(shown)).split(',').map(Number);
   await click('save'); const palRom = new Uint8Array(await arrives('pictures (PAL).bin')), seenPal = await play(palRom, 20, null, null, 'pal');

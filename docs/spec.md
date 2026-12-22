@@ -79,6 +79,7 @@ The pair is chosen mostly from the photo, with a quarter of the error passed dow
 - **Converting in the background.** Workers do it, so a slider does not hold the page up. Only the newest setting is converted.
 - **On a phone** a small preview stays at the top while the settings are changed, and there are buttons for the joystick.
 - **Position** is set by dragging the preview, or with two sliders.
+- **Comparing.** A handle on the preview uncovers the photo from the left. It starts half way on the example and at the edge for a photo of your own.
 - **Projects.** A `.picturecart` file is JSON: every setting, and each photo as a PNG of at most 1024 pixels. Settings in it that the page would not allow are put back to the usual ones. Opened beside pictures already on the page, it adds to them.
 - **PAL.** 312 lines, 50 frames a second, 25 more black lines above the picture and below it. PAL has 13 hues and four copies of grey, in an order of its own, so a picture is converted for one system or the other. A dot is 2.08 lines wide, not 1.71. The program is the same: the page writes in the waits and the times. Game kits come for either.
 
