@@ -131,3 +131,7 @@ The last part of the album was the one Michael had begun with: "make a memory on
 It was going to be a list with "A 21st" in it. A birthday with a box for the age, starting at 21, does the same and does every other birthday too. Anniversaries then got the colours that go with their years.
 
 Seeing all six in a row showed that the frame called Gold was olive green, and that Cream looked more like gold than Gold did. Both were changed. Projects saved before this will open with the new shades.
+
+## 2026-12-23, the trailer
+
+Made with Trailerwright by recording the page as it made an album, and the cartridge it saved. The pictures in the album are paintings, not photographs. The page still lets no outside script in, so the trailer is a link to the page of trailers on the 2600 site.
