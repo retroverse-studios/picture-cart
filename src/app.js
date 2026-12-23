@@ -7,12 +7,13 @@ import { PALETTE, TVS } from './core/palette.js';
 import { buildKit, KIT_KINDS, kitName, kitSize } from './core/kit.js';
 import { occasion, OCCASIONS } from './core/occasion.js';
 import { LOOKS, titlePicture, wrongLetter } from './core/title.js';
+import { TUNES } from './core/tunes.js';
 import { mount } from './player.js';
 import { pool } from './pool.js';
 import { packProject, readProject } from './project.js';
 
 const $ = (id) => document.getElementById(id), KEYS = Object.keys(PAGE).filter((k) => k !== 'tv'), PLACE = ['zoom', 'x', 'y'];
-const CART = ['system', 'seconds', 'between', 'order', 'menu', 'titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints', 'mono', 'other', 'occasion', 'onumber', 'oname'];   // the settings of the whole cartridge
+const CART = ['system', 'seconds', 'between', 'order', 'menu', 'titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints', 'tune', 'mono', 'other', 'occasion', 'onumber', 'oname'];   // the settings of the whole cartridge
 const CARD = ['c1', 'c2', 'c3', 'c4', 'clook', 'cbehind'];   // those of a message card
 const convert = pool($('converter').textContent);
 const canvasOf = (photo) => { const c = document.createElement('canvas'); c.width = photo.width; c.height = photo.height; c.getContext('2d').putImageData(new ImageData(photo.data, photo.width), 0, 0); return c; };
@@ -40,6 +41,7 @@ const HUES = ['Grey only', 'Yellow only', 'Amber only', 'Orange only', 'Red only
 $('colours').add(new Option('All of them', 'all'));
 HUES.forEach((h, i) => { const o = new Option(h, i); o.style.background = `rgb(${PALETTE[i * 8 + 5]})`; $('colours').add(o); });
 for (const l of Object.keys(LOOKS)) { $('tlook').add(new Option(l, l)); $('clook').add(new Option(l, l)); }
+for (const [id, t] of Object.entries(TUNES)) $('tune').add(new Option(t.label, id));
 for (const [id, o] of Object.entries(OCCASIONS)) $('occasion').add(new Option(o.label, id));
 for (const m of Object.keys(MOUNTS)) $('mountColour').add(new Option(m, m));
 
@@ -108,9 +110,10 @@ const banks = () => banksFor(list.length, options());
 // calm: with a Steady picture in place of each one that flickers
 async function cartridge(calm) {
   const { title, menu, mono, other } = options(), calmer = { plain: 'steady', mono: 'steadyMono', lines: 'steadyLines', linesMono: 'steadyLinesMono' }, of = (name) => Promise.all(list.map((p) => version(p, (calm && calmer[name]) || name)));
-  const o = { tv: tv(), seconds: Number($('seconds').value), between: $('between').value, shuffled: $('order').value === 'shuffled', menu, ...(title && { title: theTitle() }) }, none = Promise.resolve(null);
+  const tune = $('tune').value, sings = tune && list.at(-1).card, sung = (pics) => pics.map((p, i) => (sings && i === pics.length - 1 ? { ...p, tune } : p));
+  const o = { tv: tv(), seconds: Number($('seconds').value), between: $('between').value, shuffled: $('order').value === 'shuffled', menu, ...(title && { title: { ...theTitle(), ...(tune && { tune }) } }) }, none = Promise.resolve(null);
   const [pics, m, x, xm] = await Promise.all([of('plain'), mono ? of('mono') : none, other ? of(other) : none, mono && other ? of(other + 'Mono') : none]);
-  return buildCart(pics, { ...o, ...(m && { mono: m }), ...(x && { other: x }), ...(xm && { otherMono: xm }) });
+  return buildCart(sung(pics), { ...o, ...(m && { mono: sung(m) }), ...(x && { other: sung(x) }), ...(xm && { otherMono: sung(xm) }) });
 }
 
 // --- the preview ---
@@ -212,9 +215,11 @@ function arrange() {
   $('strip').hidden = all.length < 2; $('earlier').parentElement.hidden = $('all').hidden = list.length < 2;
   $('seconds').disabled = list.length < 2; $('order').disabled = list.length < 2; $('between').disabled = $('menu').disabled = list.length < 2 && !titled;
   $('earlier').disabled = onTitle || now === 0; $('later').disabled = onTitle || now === list.length - 1;
-  $('titlebox').hidden = !titled;
+  $('titlebox').hidden = !titled; tunes();
   sizes(); { const p = list[now]; if (p.card) write(p.card, CARD); else write({ ...PAGE, ...p.look, ...place(p.photos[p.chosen]) }); } show();
 }
+// The tune plays on the title, and on the last page if that is a message card
+function tunes() { const last = list.at(-1).card, titled = $('titled').checked; $('tunenote').textContent = !$('tune').value ? '' : titled && last ? 'Plays on the title, over and over, and once on the last card.' : titled ? 'Plays on the title. For the end too, put a message card last.' : last ? 'Plays once, on the last card.' : 'It needs a title, or a message card as the last page, to play on.'; $('tunenote').classList.toggle('bad', !!$('tune').value && !titled && !last); }
 let making = false;                                        // a cartridge is being put together
 function sizes() {
   $('kitname').placeholder = kitName(onTitle ? 'title' : list[now].name);
@@ -297,7 +302,7 @@ $('dress').onclick = () => {
   if (card) list.push(Object.assign(newCard(got.card), { last: true }));
   write({ ...got.title, ...got.cart, titled: title }, [...Object.keys(got.title), ...Object.keys(got.cart), 'titled']);
   touched(); undo = before; $('undress').hidden = false; now = Math.min(now, list.length - 1); onTitle = title; arrange();
-  tell(title && card ? 'Added a title and a last card, and changed the frames and what happens between pages. Change any of it below.' : title ? 'Added a title and changed the frames. The cartridge had no room for a last card.' : card ? 'Added a last card and changed the frames. The cartridge had no room for a title.' : 'Changed the frames. The cartridge had no room for a title or a last card.');
+  tell(title && card ? 'Added a title and a last card, and changed the frames and what happens between pages.' + (got.cart.tune ? ` The tune is ${TUNES[got.cart.tune].label}.` : '') + ' Change any of it below.' : title ? 'Added a title and changed the frames. The cartridge had no room for a last card.' : card ? 'Added a last card and changed the frames. The cartridge had no room for a title.' : 'Changed the frames. The cartridge had no room for a title or a last card.');
 };
 $('undress').onclick = () => { const { looks, cart, ...was } = undo; ({ list, now, onTitle } = was); list.forEach((p, i) => { if (!p.card) { p.look = looks[i]; redo(p); } }); write(cart, CART); touched(); boxes(); arrange(); tell('Back as it was.'); $('dress').focus(); };
 boxes(true);
@@ -313,6 +318,7 @@ addEventListener('beforeunload', (e) => { if (unsaved) e.preventDefault(); });
 for (const id of ['titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints']) $(id).addEventListener('input', () => { touched(); onTitle = $('titled').checked; if (id === 'titled') arrange(); else if (wrongLetter($('t1').value + $('t2').value + $('t3').value)) sizes(); else arrange(); });
 for (const id of ['mono', 'other']) $(id).addEventListener('input', () => { touched(); arrange(); });
 $('menu').addEventListener('input', () => { touched(); arrange(); });
+$('tune').addEventListener('input', () => { touched(); tunes(); });
 for (const id of ['seconds', 'between', 'order']) $(id).addEventListener('input', touched);
 $('system').addEventListener('input', () => { touched(); for (const p of list) redo(p); arrange(); });
 

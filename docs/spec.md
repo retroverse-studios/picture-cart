@@ -20,7 +20,9 @@ Everything happens in the browser. The page is one file and sends nothing.
 | 8 | Between the pages: curtains, slides, a blind and a moment of black | Built |
 | 9 | An options screen on the cartridge, shuffling, and static | Built |
 | 10 | Occasions: a birthday, a wedding anniversary, a new baby and three more | Built |
-| 11 | Drawing the new picture over the old, line by line | An idea |
+| 11 | A tune on the title and the last card | Built |
+| 12 | The tune all the way through | To try |
+| 13 | Drawing the new picture over the old, line by line | An idea |
 
 ## Stage 1: one picture
 
@@ -127,7 +129,21 @@ The web page does the layout, the frames and the words. The cartridge shows the 
 - **A full cartridge** goes without the last card, and then without the title, and the page says so.
 - [`src/core/occasion.js`](../src/core/occasion.js) holds the words and colours.
 
-## Stage 11: an idea
+## Stage 11: a tune
+
+- **Where.** On the title, over and over, and once on the last page if that is a message card. Both are Full screen pictures, and a bank with one has over 800 bytes to spare. So a tune takes no place on the cartridge.
+- **Why not on photos.** The console sees one bank at a time, so a tune can only come from the bank that is showing. A Detailed picture leaves only the gaps between its tables, and those are used.
+- **Seven tunes**, all in the public domain: Happy Birthday, a wedding march, Brahms' Lullaby, Jolly Good Fellow, Beside the Seaside, Auld Lang Syne and Amazing Grace. Each occasion picks one, except in memory, which is silent unless one is chosen.
+- **The last card waits** for the tune, and then for its own time. On the title there is a second and a half of silence before it goes round.
+- **Leaving** the title or the card stops it at once. Changing to black and white does not interrupt it.
+- **In tune.** [`tools/make-tunes.mjs`](../tools/make-tunes.mjs) uses the search from Song to Atari to move each tune to the key the console plays best. A note of the tune is 8 to 12 cents off on average, and 34 at worst.
+- **The player** is [`src/tune.asm`](../src/tune.asm), in a fourth program that is otherwise the Full screen one. The other programs did not change by a byte. A PAL cartridge has shorter notes, counted in its 50 frames a second.
+
+## Stage 12: the tune all the way through, to try
+
+The tune would have a bank of its own, one place fewer for photos on a full cartridge. Every bank would visit it for a moment in each frame, while the beam is off. A Detailed bank has almost no room for the few instructions that takes.
+
+## Stage 13: an idea
 
 - **Drawing over the old picture** has to change banks in the middle of the screen. Detailed and Full screen may have the time in a line for it. Steady has none to spare. The blind does something close to it over black.
 - **Ruled out:** a smooth zoom, and a true fade, which would need darker copies of every picture.

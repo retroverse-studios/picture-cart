@@ -11,6 +11,7 @@ Some people in the Atari 2600 scene would rather not use or support things made 
 - **Example pictures.** Suggested NASA's Earthrise for the page to open with, and cropped it. Wrote the program that draws the lighthouse used in the tests.
 - **Occasions.** Chose the words, colours and frames for each occasion, such as "HAPPY 21ST" on gold.
 - **Trailer.** Made with [Trailerwright](https://github.com/retroverse-studios/trailerwright): models wrote the words and the shot list, painted the pictures between the recorded scenes, made the music and spoke the narration. They also painted the four pictures in its album.
+- **Tunes.** Wrote the player, chose the seven tunes and the bass under them, and wrote the wedding march down from memory of Wagner's melody. The others came from Two Voices, another project made this way.
 - **Text.** Wrote the page's words, the README, the journal and this file.
 
 ## What I did
@@ -29,7 +30,7 @@ I check the work by using it: my own photos through the page, and the cartridges
 
 `make test` makes cartridges and runs them in an emulator (6502.ts). Every pixel on the screen must match the page's preview, and every frame must be exactly 262 lines, the length an NTSC television expects, or 312 for PAL. Each type of picture is tried with random dots and random colours on all 192 lines. Cartridges of 2, 3, 8 and 16 pictures are played through with the joystick, and the timer, the hold button, the title and every switch are tried. If Stella is installed, it is asked what type of cartridge each of 125 test files is, and has to get them all right. Another test changes a single dot and confirms the check notices.
 
-It then opens the page in Chrome with no window, gives it photos, one of them 3840 by 2160, tries every control, saves a cartridge and runs that too. It makes a title, plays the cartridge in the page and works its switches and the joystick buttons. It saves a project, opens it on a fresh page and checks that it makes the same cartridge. A picture is added to a small batari Basic game, and the game has to run exactly as it did without it. It dresses an album for an occasion, undoes it, and runs the cartridge. It checks that a file that is not a photo gets a message, that the page asks the network for nothing and is refused if it tries, and that it fits a phone.
+It then opens the page in Chrome with no window, gives it photos, one of them 3840 by 2160, tries every control, saves a cartridge and runs that too. It makes a title, plays the cartridge in the page and works its switches and the joystick buttons. It saves a project, opens it on a fresh page and checks that it makes the same cartridge. A picture is added to a small batari Basic game, and the game has to run exactly as it did without it. It dresses an album for an occasion, undoes it, and runs the cartridge. The tunes are checked note by note against what the program sends to the sound chip. It checks that a file that is not a photo gets a message, that the page asks the network for nothing and is refused if it tries, and that it fits a phone.
 
 Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/picture-cart/issues) or send a pull request.
 

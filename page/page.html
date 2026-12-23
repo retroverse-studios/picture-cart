@@ -140,8 +140,10 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <div class="row"><label><span>Made for</span><select id="system"><option value="ntsc">NTSC (America)</option><option value="pal">PAL (Australia)</option></select></label>
 <label><span>Change the page</span><select id="seconds"><option value="3">Every 3 seconds</option><option value="5" selected>Every 5 seconds</option><option value="10">Every 10 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every minute</option><option value="0">Only with the joystick</option></select></label>
 <label><span>Between pages</span><select id="between"><option value="cut">Change at once</option><option value="black">A moment of black</option><option value="curtains" selected>Curtains</option><option value="doors">Curtains from the middle</option><option value="slide">Slide up, slide down</option><option value="blind">A blind comes down</option><option value="static">TV static</option><option value="any">A surprise each time</option></select></label>
-<label><span>Order</span><select id="order"><option value="in">As arranged here</option><option value="shuffled">Shuffled</option></select></label></div>
-<label class="check"><input type="checkbox" id="menu"> Options screen, to change those three with the joystick</label>
+<label><span>Order</span><select id="order"><option value="in">As arranged here</option><option value="shuffled">Shuffled</option></select></label>
+<label><span>Tune</span><select id="tune"><option value="">None</option></select></label></div>
+<p class="hint" id="tunenote" role="status"></p>
+<label class="check"><input type="checkbox" id="menu"> Options screen, to change the time, the order and what happens between pages with the joystick</label>
 <label class="check"><input type="checkbox" id="titled"> Start with a title</label>
 <div class="row" id="titlebox" hidden>
 <label><span>First line</span><input type="text" id="t1" maxlength="10" value="MY" autocomplete="off" spellcheck="false"></label>
@@ -183,6 +185,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <p>Each photo you add becomes a page. Choose a layout to put up to four on one page. A layout takes one of the 16 places however many photos it holds, so it is the way to fit more in.</p>
 <p>A frame goes all round a Detailed or Steady picture and costs it nothing: the console has a colour to spare for the sides. A Full screen picture has no sides, so its frame is above and below. Captions go under the picture, in up to three short lines. A message card is a page of words, for "THEN CAME SAM" between two photos, or "HAPPY 21ST" at the end.</p>
 <p>For a birthday, a wedding anniversary, a new baby, a retirement, a holiday or in memory of someone, Dress it for an occasion adds a title, matching frames and a last card. A 21st is gold, and an anniversary takes its own colour: silver for 25 years, red for 40, gold for 50. They are ordinary settings, so change any of them afterwards.</p>
+<p>A tune plays on the title, over and over, and once on the last page if that is a message card, which waits for it to finish. The console has two voices, so there is a tune and a bass. Photos are silent: a Detailed one leaves no room for a tune.</p>
 <p>Between pages, curtains can close over one and open on the next, in the colour of its frame. A page can also slide up out of the way, or a blind can come down over it. A Full screen picture has nothing to make curtains from, so it slides instead, or gets the blind.</p>
 <p>Shuffled shows every page once, then deals them again in a new order. With the options screen, whoever has the cartridge can choose the order, what happens between pages and the time each one stays. What you choose here is what it starts with. The screen takes one of the 16 places. If there is no title, hold the button for two seconds to reach it.</p>
 <h2>Finishing it later</h2>

@@ -135,3 +135,11 @@ Seeing all six in a row showed that the frame called Gold was olive green, and t
 ## 2026-12-23, the trailer
 
 Made with Trailerwright by recording the page as it made an album, and the cartridge it saved. The pictures in the album are paintings, not photographs. The page still lets no outside script in, so the trailer is a link to the page of trailers on the 2600 site.
+
+### 21. A tune
+
+The model asked whether a tune would "fit on the cartridge". Michael asked what that meant: the person making the album could choose between fewer pictures and a bigger cartridge. Size was not the trouble. The console sees 4K at a time, so the tune has to be in the same 4K as the picture on the screen. The title and the message cards had plenty of room, and a tune there costs no pictures at all. His idea of a choice fits the next step, a tune all the way through, which would take a bank.
+
+The notes were already worked out. Song to Atari finds the best key, and Two Voices had every tune but the wedding march. No free score of the wedding march turned up in a form a program could read, so the model wrote its sixteen bars down from memory.
+
+A last card used to stay for five seconds, which is a third of Happy Birthday. It now waits for the end.

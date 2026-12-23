@@ -11,7 +11,7 @@ export function mount({ canvas, worker, keys }) {
   const s = new Stellerator(canvas, worker, {
     keyboardTarget: keys, fullscreenViaKeyboard: false, pauseViaKeyboard: false, resetViaKeyboard: false,
     enableGamepad: true, paddleViaMouse: false, enableTouch: false,
-    tvEmulation: 'composite', scalingMode: 'qis', phosphorLevel: 0.4, scanlineLevel: 0.15, volume: 0,
+    tvEmulation: 'composite', scalingMode: 'qis', phosphorLevel: 0.4, scanlineLevel: 0.15, volume: 0.5,
   }), panel = () => s.getControlPanel();
   return {
     async start(rom, tv) { if ((await s.run(rom, tv, { cartridgeType: TYPES[rom.length / 1024] })) === 'error') throw s.lastError() || new Error('it gave no reason'); s.resize(); },

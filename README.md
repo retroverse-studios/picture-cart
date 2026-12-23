@@ -4,7 +4,7 @@
 
 **[Open Picture Cart](https://picture-cart.retroverse.studio/)**
 
-A web page that turns photos into a cartridge file. Put one picture on it, or fill an album: up to 16 pages that change on a timer or with the joystick. A page can hold one photo or a layout of up to four, with a frame and a caption, and message cards go between them. Curtains close over one page and open on the next, the pages can be shuffled, and an options screen lets the player change all that with the joystick. For a birthday, an anniversary, a new baby, a retirement, a holiday or in memory of someone, one press adds a matching title, frames and last card. Add a title screen, a black and white version for the TV TYPE switch, and scanlines or a steady version for the left difficulty switch. Play it in the page or save the file. Cartridges come for NTSC or PAL televisions. Your photos stay on your computer: there is no upload and no server. To go on another day, save the whole thing as a project file.
+A web page that turns photos into a cartridge file. Put one picture on it, or fill an album: up to 16 pages that change on a timer or with the joystick. A page can hold one photo or a layout of up to four, with a frame and a caption, and message cards go between them. Curtains close over one page and open on the next, the pages can be shuffled, and an options screen lets the player change all that with the joystick. For a birthday, an anniversary, a new baby, a retirement, a holiday or in memory of someone, one press adds a matching title, frames, tune and last card. Add a title screen, a black and white version for the TV TYPE switch, and scanlines or a steady version for the left difficulty switch. Play it in the page or save the file. Cartridges come for NTSC or PAL televisions. Your photos stay on your computer: there is no upload and no server. To go on another day, save the whole thing as a project file.
 
 | Type | Pixels | |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ make share    # site/share.png, the picture links to the page show
 | [`src/common.asm`](src/common.asm) | The 6502 program every cartridge shares: TV timing, joystick, timer, changing banks |
 | [`src/move.asm`](src/move.asm) | What happens between pictures: curtains, a slide, a blind |
 | [`src/menu.asm`](src/menu.asm), [`src/core/menu.js`](src/core/menu.js) | The options screen, and its words |
+| [`src/tune.asm`](src/tune.asm), [`tools/tunes.txt`](tools/tunes.txt) | The tune player, and the tunes. `node tools/make-tunes.mjs` fits them to the console's notes, with [Song to Atari](https://github.com/retroverse-studios/song-to-atari) in the folder beside this one |
 | [`src/wide.asm`](src/wide.asm), [`steady.asm`](src/steady.asm), [`full.asm`](src/full.asm) | The three programs that draw a picture |
 | [`src/core/convert.js`](src/core/convert.js) | Photo to picture: cropping, choosing colours, placing dots |
 | [`src/core/cart.js`](src/core/cart.js) | Pictures to cartridge, and the preview |
@@ -61,6 +62,7 @@ The repository has no overall licence, so its code belongs to its authors and is
 Others whose work this rests on:
 
 - The 48-pixel picture, made by drawing both sprites three times and changing them as they are drawn, is a long-standing technique among 2600 programmers. Andrew Davie, Eckhard Stolberg and Thomas Jentzsch are the names the Optimizer credits for its own version, and Davie's Interleaved ChronoColour (2003) showed how far pictures on this machine can go.
+- Which notes the console can play was worked out by Eckhard Stolberg (2000) and Paul Slocum (2003), among others. The tunes are old ones: [`tools/tunes.txt`](tools/tunes.txt) names who wrote each. All but the wedding march come from [Two Voices](https://github.com/retroverse-studios/two-voices).
 - Steve Wright's *Stella Programmer's Guide* and Andrew Towers' notes on the TIA explain the hardware.
 - The example photo is [Earthrise](https://images.nasa.gov/details/as08-14-2383) (AS08-14-2383), taken by the crew of Apollo 8 on 24 December 1968. Credit: NASA. [`page/earthrise.jpg`](page/earthrise.jpg) is a part of it. NASA does not endorse this project.
 - [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner (MIT) supplies the NTSC and PAL colours and the emulator that the page and the tests use, and [dasm](https://dasm-assembler.github.io/) assembles the program.

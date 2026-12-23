@@ -1,0 +1,71 @@
+# The tunes for a title and a last card, in the way Two Voices writes them: a pitch, an octave and
+# a length (w h q e s, and a dot), R for a rest, ~ for a note held on. chords gives the bass, one
+# or more to a bar. tempo is the frames in a quarter note. Every tune is in the public domain.
+# All but the wedding march come from Two Voices, whose SOURCES.md says where each was read.
+
+id: birthday
+tune: Happy Birthday
+source: Mildred J. Hill (died 1916) and Patty Smith Hill (died 1946), "Good-Morning to All", 1893
+time: 3/4
+tempo: 32
+melody: G3e. G3s | A3q G3q C4q | B3h G3e. G3s | A3q G3q D4q | C4h G3e. G3s |
+  G4q E4q C4q | B3q A3q F4e. F4s | E4q C4q D4q | C4h.
+chords: - | C | G | G | C | C | F | C:2 G:1 | C
+
+id: wedding
+tune: Wedding march
+source: Richard Wagner (died 1883), the Bridal Chorus from Lohengrin, 1850. Its first 16 bars, written down from memory
+time: 2/4
+tempo: 32
+melody: C4q F4e. F4s | F4h | C4q G4e. E4s | F4h |
+  C4q F4e. Bb4s | Bb4q A4e. G4s | F4q E4e. F4s | G4h |
+  C4q F4e. F4s | F4h | C4q G4e. E4s | F4h |
+  C4q F4e. A4s | C5q A4e. F4s | D4q G4e. A4s | F4h
+chords: F | F | C | F | F | Bb F | C | C | F | F | C | F | F | F | C | F
+
+id: lullaby
+tune: Lullaby
+source: Johannes Brahms (died 1897), Wiegenlied, Op. 49 No. 4, 1868. Its first half
+time: 3/4
+tempo: 40
+melody: F#4e F#4e | A4q. F#4e F#4q | A4q Rq F#4e A4e | D5q C#5q. B4e | B4q A4q E4e F#4e |
+  G4q E4q E4e F#4e | G4q Rq E4e G4e | C#5e B4e A4q C#5q | D5h.
+chords: - | D | D | A | A | A | A | A | D
+
+id: fellow
+tune: Jolly Good Fellow
+source: "Malbrough s'en va-t-en guerre", an anonymous French air of the 18th century. The first eight bars
+time: 6/8
+tempo: 24
+melody: F4e | A4q A4e A4e G4e A4e | Bb4q. A4q A4e | G4q G4e G4e F4e G4e | A4q. F4q F4e |
+  A4q A4e A4e G4e A4e | Bb4q. D5q D5e | C5q C5e Bb4q G4e | F4h.
+chords: - | F | F | C | F | F | Bb | C | F
+
+id: seaside
+tune: Beside the Seaside
+source: John H. Glover-Kind (died 1918), "Oh! I Do Like to Be Beside the Seaside", 1907. The start and the end of the chorus
+time: 6/8
+tempo: 24
+melody: C5q C#5e | D5q. C5q A4e | G4q F4e E4q F4e | C5q. C5q. | ~q Re C5q. |
+  D5q. C5q A4e | G4q F4e E4q F4e | D5h. | ~q Re C#5q D5e |
+  E5q D#5e E5q D#5e | E5q. D5q B4e | D5q C5e D5q C5e | D5q C5e Bb4q A4e |
+  G4q. D5q. | Rq A4e G4q A4e | F4h.
+chords: - | Dm | C | F | F | Dm | C | Dm | Dm | C | C | C | C | C | C | F
+
+id: auld
+tune: Auld Lang Syne
+source: As first printed in George Thomson's Select Scottish Airs, vol. 2, 1799. The verse
+time: 4/4
+tempo: 32
+melody: C4q | F4q. F4e F4q A4q | G4q. F4e G4q A4q | F4q. F4e A4q C5q | D5h. D5q |
+  C5q. A4e A4q F4q | G4q. F4e G4q A4q | F4q. D4e D4q C4q | F4h.
+chords: - | F | C | F | Bb | F | C | Bb:2 C:2 | F
+
+id: grace
+tune: Amazing Grace
+source: "New Britain", an anonymous American tune (Columbian Harmony, 1829), arranged by E. O. Excell (died 1921)
+time: 3/4
+tempo: 32
+melody: D4q | G4h B4e G4e | B4h A4q | G4h E4q | D4h D4q | G4h B4e G4e | B4h A4q | D5h B4q | D5q. B4e D5e B4e |
+  G4h D4q | E4q. G4e G4e E4e | D4h D4q | G4h B4e G4e | B4h A4q | G4h
+chords: - | G | G:2 D:1 | G:2 C:1 | G | G | G:2 D:1 | G | G | G | C | G | Em:2 G:1 | G:2 D:1 | G

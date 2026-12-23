@@ -35,13 +35,13 @@ export function occasion(id, number = '', name = '') {
   const count = Number(n); if (o.number && !o.free && !(/^\d{1,3}$/.test(n) && count > 0)) return { problem: `Put a number in ${o.number}.` };
   const one = who.length === 1 ? who[0] : '', [a = '', b = ''] = who;
   // t: the title. c: the last card, two big lines and two small
-  const make = (t, c, look, mount, mountColour, between, seconds = '5', cbehind = false) => ({ title: { t1: t[0], t2: t[1] ?? '', tlook: look, tbehind: false }, card: { c1: c[0], c2: c[1] ?? '', c3: c[2] ?? '', c4: c[3] ?? '', clook: look, cbehind }, frame: { mount, mountColour }, cart: { between, seconds } });
+  const make = (tune, t, c, look, mount, mountColour, between, seconds = '5', cbehind = false) => ({ title: { t1: t[0], t2: t[1] ?? '', tlook: look, tbehind: false }, card: { c1: c[0], c2: c[1] ?? '', c3: c[2] ?? '', c4: c[3] ?? '', clook: look, cbehind }, frame: { mount, mountColour }, cart: { tune, between, seconds } });
   switch (id) {
-    case 'birthday': return make(one ? [one, `${count} TODAY`] : [String(count), 'TODAY'], ['HAPPY', ordinal(count), a, b], 'Gold', 'thin', 'Gold', 'curtains', '5', true);
-    case 'anniversary': { const [colour, look] = YEARS[count] ?? ['Red', 'Red']; return make([count === 1 ? '1 YEAR' : `${count} YEARS`, 'TOGETHER'], ['HAPPY', ordinal(count), a, b], look, 'thin', colour, 'doors'); }
-    case 'baby': return make(['HELLO', one || 'BABY'], ['WELCOME', one || 'BABY', ...(one ? [] : who)], 'Sunset', 'wide', 'Cream', 'doors');
-    case 'retirement': return make(one ? [one, 'RETIRES'] : ['TIME TO', 'RETIRE'], ['HAPPY', 'RETIREMENT', a, b], 'Blue', 'thin', 'Sky blue', 'slide');
-    case 'holiday': return make(who.length ? who : ['OUR', 'HOLIDAY'], ['WISH YOU', 'WERE HERE', a, b], 'Sunset', 'wide', 'White', 'slide');
-    case 'memory': return make(['IN MEMORY', ...(one && one.length < 8 ? ['OF ' + one] : [])], who.length ? [a, b, n, 'WITH LOVE'] : ['WITH LOVE', '', n], 'Silver', 'thin', 'Silver', 'black', '10');
+    case 'birthday': return make('birthday', one ? [one, `${count} TODAY`] : [String(count), 'TODAY'], ['HAPPY', ordinal(count), a, b], 'Gold', 'thin', 'Gold', 'curtains', '5', true);
+    case 'anniversary': { const [colour, look] = YEARS[count] ?? ['Red', 'Red']; return make('wedding', [count === 1 ? '1 YEAR' : `${count} YEARS`, 'TOGETHER'], ['HAPPY', ordinal(count), a, b], look, 'thin', colour, 'doors'); }
+    case 'baby': return make('lullaby', ['HELLO', one || 'BABY'], ['WELCOME', one || 'BABY', ...(one ? [] : who)], 'Sunset', 'wide', 'Cream', 'doors');
+    case 'retirement': return make('fellow', one ? [one, 'RETIRES'] : ['TIME TO', 'RETIRE'], ['HAPPY', 'RETIREMENT', a, b], 'Blue', 'thin', 'Sky blue', 'slide');
+    case 'holiday': return make('seaside', who.length ? who : ['OUR', 'HOLIDAY'], ['WISH YOU', 'WERE HERE', a, b], 'Sunset', 'wide', 'White', 'slide');
+    case 'memory': return make('', ['IN MEMORY', ...(one && one.length < 8 ? ['OF ' + one] : [])], who.length ? [a, b, n, 'WITH LOVE'] : ['WITH LOVE', '', n], 'Silver', 'thin', 'Silver', 'black', '10');
   }
 }

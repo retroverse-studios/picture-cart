@@ -93,5 +93,8 @@ Picture
         SNOW
         DEAL
         MIX
+        IFCONST TUNE
+        include "tune.asm"
+        ENDIF
 
         include "common.asm"

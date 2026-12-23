@@ -17,8 +17,12 @@ HOLD    = 8
 CLOSED  = SHUT+HOLD
 
         MAC STEP
+        IFCONST TUNE
+Steps
+        ELSE
         IFNCONST MENU
 Step
+        ENDIF
         ENDIF
         lda seed        ; a new random number every frame
         lsr

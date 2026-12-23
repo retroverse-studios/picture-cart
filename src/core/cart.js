@@ -6,8 +6,10 @@ import { PALETTES, TVS } from './palette.js';
 import { KERNELS } from './kernels.js';
 import { PACK } from './pack.js';
 import { settle } from './settle.js';
+import { tuneBytes } from './tune.js';
 
-// A picture may also have a mount: the number of the colour at its sides. A Full screen one has no sides.
+// A picture may also have a mount: the number of the colour at its sides. A Full screen one has no
+// sides, but it can have a tune: the name of one in tunes.js, played while it shows.
 
 export const LINES = 192;
 // wide: pixels across. dot: how many of the screen's 160 positions one covers. left: where the
@@ -26,8 +28,10 @@ const SIZES = [{ banks: 1, hot: 0xfff8 }, { banks: 2, hot: 0xfff8 }, { banks: 4,
 export const sizeFor = (count) => SIZES.find((s) => s.banks >= count);
 
 function bankOf(pic) {
-  const { at, code } = KERNELS[pic.kind], rom = Uint8Array.from(atob(code), (c) => c.charCodeAt(0));
+  if (pic.tune && pic.kind !== 'full') throw new Error('only a full screen picture can have a tune');
+  const { at, code } = KERNELS[pic.tune ? 'sung' : pic.kind], rom = Uint8Array.from(atob(code), (c) => c.charCodeAt(0));
   PACK[pic.kind](rom, at, pic);
+  if (pic.tune) { const { parts, notes } = tuneBytes(pic.tune, pic.tv); rom.set(parts, at.Parts); rom.set(notes, at.Notes); }
   settle(rom, at, pic.kind === 'steady' ? 96 : 192);
   return { rom, at, mount: pic.mount ?? 0 };
 }

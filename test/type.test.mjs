@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { buildCart, KINDS, LINES } from '../src/core/cart.js';
+import { TUNE_NAMES } from '../src/core/tune.js';
 import { noise } from './pictures.mjs';
 
 const unwrap = (m) => m.default ?? m, Detector = unwrap(createRequire(import.meta.url)('6502.ts/lib/machine/stella/cartridge/CartridgeDetector'));
@@ -24,6 +25,7 @@ for (const n of [1, 2, 4, 8, 16]) {
     for (const t of [[0x85, 0x3f], [0x8d, 0xe0, 0x1f], [0xad, 0xe5, 0xff], [0xad, 0x40, 0x08], [0x85, 0x3e, 0xa9, 0]]) carts.push([n, `trap ${k} ${t}`, fill(() => trap(k, t))]);
   }
 }
+for (const tune of TUNE_NAMES) for (const tv of ['ntsc', 'pal']) for (const n of [2, 4, 16]) carts.push([n, `${tune} ${tv}`, buildCart(Array.from({ length: n - 1 }, (_, i) => ({ ...noise('full', i + 1), tv, ...(i === n - 2 && { tune }) })), { tv, title: { ...noise('full', 99), tv, tune } })]);
 
 test('6502.ts recognises every cartridge', () => { for (const [n, name, rom] of carts) assert.ok(new Detector().detectCartridgeType(rom).includes(TYPES[n][0]), `${n} pictures, ${name}`); });
 const stella = spawnSync('stella', ['-help'], { timeout: 10000 }).status === 0;

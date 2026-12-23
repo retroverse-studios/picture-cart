@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'picture-cart-')), out = {}; let common = null;
-for (const kind of ['steady', 'wide', 'full', 'menu']) {
+for (const kind of ['steady', 'wide', 'full', 'sung', 'menu']) {
   if (!fs.existsSync(`src/${kind}.asm`)) { console.log('no ' + kind); continue; }
   const bin = path.join(tmp, kind + '.bin'), sym = path.join(tmp, kind + '.sym');
   const r = spawnSync('dasm', [kind + '.asm', '-f3', '-o' + bin, '-s' + sym], { cwd: 'src', encoding: 'utf8' });
