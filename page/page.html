@@ -84,6 +84,12 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <h3>1. Your pages</h3>
 <div class="drop" id="drop"><p id="which">Drop photos here, any size, or a project you saved. They stay on this computer: there is no upload.</p><input type="file" id="file" accept="image/*,.picturecart" multiple><label class="btn" for="file">Add photos</label></div>
 <div class="do small"><button type="button" id="addcard">Add a message card</button></div>
+<details class="fold"><summary>Dress it for an occasion</summary>
+<div class="row"><label><span>Occasion</span><select id="occasion"></select></label>
+<label><span></span><input type="text" id="onumber" maxlength="10" autocomplete="off" spellcheck="false"></label>
+<label><span></span><input type="text" id="oname" maxlength="24" autocomplete="off" spellcheck="false"></label></div>
+<div class="do small"><button type="button" id="dress">Dress the album</button><button type="button" id="undress" hidden>Undo</button></div>
+<p class="hint" id="omsg" role="status" style="margin-top:10px">Adds a title and a last card, and puts a frame round every photo.</p></details>
 
 <div id="look">
 <h3>2. This page</h3>
@@ -176,6 +182,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <h2>Making an album</h2>
 <p>Each photo you add becomes a page. Choose a layout to put up to four on one page. A layout takes one of the 16 places however many photos it holds, so it is the way to fit more in.</p>
 <p>A frame goes all round a Detailed or Steady picture and costs it nothing: the console has a colour to spare for the sides. A Full screen picture has no sides, so its frame is above and below. Captions go under the picture, in up to three short lines. A message card is a page of words, for "THEN CAME SAM" between two photos, or "HAPPY 21ST" at the end.</p>
+<p>For a birthday, a wedding anniversary, a new baby, a retirement, a holiday or in memory of someone, Dress it for an occasion adds a title, matching frames and a last card. A 21st is gold, and an anniversary takes its own colour: silver for 25 years, red for 40, gold for 50. They are ordinary settings, so change any of them afterwards.</p>
 <p>Between pages, curtains can close over one and open on the next, in the colour of its frame. A page can also slide up out of the way, or a blind can come down over it. A Full screen picture has nothing to make curtains from, so it slides instead, or gets the blind.</p>
 <p>Shuffled shows every page once, then deals them again in a new order. With the options screen, whoever has the cartridge can choose the order, what happens between pages and the time each one stays. What you choose here is what it starts with. The screen takes one of the 16 places. If there is no title, hold the button for two seconds to reach it.</p>
 <h2>Finishing it later</h2>

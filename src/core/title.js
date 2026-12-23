@@ -22,7 +22,7 @@ const BIG = Object.fromEntries([...ORDER].map((c, i) => [c, WIDE.map((r) => r[i]
 const join = (text, font) => [0, 1, 2, 3, 4].map((r) => [...text].map((c) => font[c][r]).join('.'));
 
 // Runs of colour, from the top of the letters to the bottom
-export const LOOKS = { Sunset: [30, 28, 26, 42, 40, 56, 54, 70, 68, 66], Orange: [46, 44, 42, 42, 40, 40, 38, 38, 36, 34], Red: [78, 76, 74, 72, 70, 68, 68, 66, 66, 64], Violet: [78, 76, 74, 90, 88, 88, 86, 102, 100, 98], Blue: [158, 156, 154, 154, 152, 136, 134, 134, 132, 130], Green: [222, 220, 218, 202, 200, 200, 198, 182, 180, 178], Silver: [14, 12, 10, 10, 8, 8, 6, 6, 4, 4] };
+export const LOOKS = { Sunset: [30, 28, 26, 42, 40, 56, 54, 70, 68, 66], Gold: [46, 46, 44, 44, 42, 42, 40, 40, 38, 36], Orange: [46, 44, 42, 42, 40, 40, 38, 38, 36, 34], Red: [78, 76, 74, 72, 70, 68, 68, 66, 66, 64], Violet: [78, 76, 74, 90, 88, 88, 86, 102, 100, 98], Blue: [158, 156, 154, 154, 152, 136, 134, 134, 132, 130], Green: [222, 220, 218, 202, 200, 200, 198, 182, 180, 178], Silver: [14, 12, 10, 10, 8, 8, 6, 6, 4, 4] };
 // One line of small letters, as five strings of # and .
 export const lettering = (text) => join(text, THIN);
 export const LETTERS = 10;                                 // in a line

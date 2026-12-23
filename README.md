@@ -4,7 +4,7 @@
 
 **[Open Picture Cart](https://picture-cart.retroverse.studio/)**
 
-A web page that turns photos into a cartridge file. Put one picture on it, or fill an album: up to 16 pages that change on a timer or with the joystick. A page can hold one photo or a layout of up to four, with a frame and a caption, and message cards go between them. Curtains close over one page and open on the next, the pages can be shuffled, and an options screen lets the player change all that with the joystick. Add a title screen, a black and white version for the TV TYPE switch, and scanlines or a steady version for the left difficulty switch. Play it in the page or save the file. Cartridges come for NTSC or PAL televisions. Your photos stay on your computer: there is no upload and no server. To go on another day, save the whole thing as a project file.
+A web page that turns photos into a cartridge file. Put one picture on it, or fill an album: up to 16 pages that change on a timer or with the joystick. A page can hold one photo or a layout of up to four, with a frame and a caption, and message cards go between them. Curtains close over one page and open on the next, the pages can be shuffled, and an options screen lets the player change all that with the joystick. For a birthday, an anniversary, a new baby, a retirement, a holiday or in memory of someone, one press adds a matching title, frames and last card. Add a title screen, a black and white version for the TV TYPE switch, and scanlines or a steady version for the left difficulty switch. Play it in the page or save the file. Cartridges come for NTSC or PAL televisions. Your photos stay on your computer: there is no upload and no server. To go on another day, save the whole thing as a project file.
 
 | Type | Pixels | |
 | --- | --- | --- |
@@ -38,6 +38,7 @@ make share    # site/share.png, the picture links to the page show
 | [`src/core/convert.js`](src/core/convert.js) | Photo to picture: cropping, choosing colours, placing dots |
 | [`src/core/cart.js`](src/core/cart.js) | Pictures to cartridge, and the preview |
 | [`src/core/page.js`](src/core/page.js) | A page of the album: layouts, frames and captions |
+| [`src/core/occasion.js`](src/core/occasion.js) | The words, colours and frames for a birthday, an anniversary and so on |
 | [`src/core/title.js`](src/core/title.js) | The title screen. Its letters come from [Title Cart](https://github.com/retroverse-studios/title-cart) |
 | [`src/core/settle.js`](src/core/settle.js) | Keeps a picture's bytes from passing for another type of cartridge |
 | [`src/kit.asm`](src/kit.asm), [`src/core/kit.js`](src/core/kit.js) | A picture as source code for another game |

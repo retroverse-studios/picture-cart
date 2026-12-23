@@ -123,3 +123,11 @@ The program is spread through gaps of 64 bytes between the picture tables. One p
 Static was going to take a bank. It turned out that the program's own bytes make good static, so it takes none.
 
 The tests found two faults. A cartridge with a title went straight to the options when it was switched on, because a joystick bit that is not used looked as if it had just been pressed. And the random numbers came round again every 255 frames, which gave few different orders. They now depend on the frame count as well.
+
+### 20. A 21st
+
+The last part of the album was the one Michael had begun with: "make a memory one, like one for 21s, or marriage anniversary". An occasion is a set of ordinary settings, put in with one press, so the cartridge program did not change at all.
+
+It was going to be a list with "A 21st" in it. A birthday with a box for the age, starting at 21, does the same and does every other birthday too. Anniversaries then got the colours that go with their years.
+
+Seeing all six in a row showed that the frame called Gold was olive green, and that Cream looked more like gold than Gold did. Both were changed. Projects saved before this will open with the new shades.

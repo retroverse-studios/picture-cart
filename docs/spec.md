@@ -19,7 +19,7 @@ Everything happens in the browser. The page is one file and sends nothing.
 | 7 | An album: pages with layouts, frames and captions, and message cards | Built |
 | 8 | Between the pages: curtains, slides, a blind and a moment of black | Built |
 | 9 | An options screen on the cartridge, shuffling, and static | Built |
-| 10 | Occasions: a 21st, a wedding anniversary, a new baby | Next |
+| 10 | Occasions: a birthday, a wedding anniversary, a new baby and three more | Built |
 | 11 | Drawing the new picture over the old, line by line | An idea |
 
 ## Stage 1: one picture
@@ -116,9 +116,19 @@ The web page does the layout, the frames and the words. The cartridge shows the 
 - **Shuffled** keeps a list of all the pictures in RAM and swaps each place with one before it. Each picture shows once in a round. The next round never begins with the one just seen, and going back shows the ones just passed.
 - **Static** needs no bank. The dots are the bytes of the program itself, read from a different place every four frames. Dim grey, for about a quarter of a second.
 
-## Stages 10 and 11: the plan
+## Stage 10: occasions
 
-- **Occasions**: a title, colours, frames and a last card that go together, starting with a 21st.
+- **Six of them:** a birthday (it starts at 21), a wedding anniversary, a new baby, a retirement, a holiday, and in memory. Two boxes at most ask for a number and a name. The name can be left out.
+- **One press** adds a title and a last card, puts the same frame round every photo, and sets what happens between pages and how long each stays. Layouts, captions and picture types are left alone. Undo puts it all back, until something else is changed.
+- **They are ordinary settings.** Nothing about an occasion is in the cartridge program, and everything it sets can be changed afterwards.
+- **Colours.** A birthday is gold. An anniversary takes the colour people know it by: silver at 25, red at 40, blue at 45, gold at 50, green at 55. Other years are red.
+- **The last card stays last.** Photos added later go before it, and choosing another occasion replaces it.
+- **Names** lose their accents, because the letters have none. They can be two lines of ten.
+- **A full cartridge** goes without the last card, and then without the title, and the page says so.
+- [`src/core/occasion.js`](../src/core/occasion.js) holds the words and colours.
+
+## Stage 11: an idea
+
 - **Drawing over the old picture** has to change banks in the middle of the screen. Detailed and Full screen may have the time in a line for it. Steady has none to spare. The blind does something close to it over black.
 - **Ruled out:** a smooth zoom, and a true fade, which would need darker copies of every picture.
 

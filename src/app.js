@@ -5,13 +5,14 @@ import { cells, greyed, MOUNTS, PAGE, pageFrame, photosIn } from './core/page.js
 import { example } from './core/example.js';
 import { PALETTE, TVS } from './core/palette.js';
 import { buildKit, KIT_KINDS, kitName, kitSize } from './core/kit.js';
+import { occasion, OCCASIONS } from './core/occasion.js';
 import { LOOKS, titlePicture, wrongLetter } from './core/title.js';
 import { mount } from './player.js';
 import { pool } from './pool.js';
 import { packProject, readProject } from './project.js';
 
 const $ = (id) => document.getElementById(id), KEYS = Object.keys(PAGE).filter((k) => k !== 'tv'), PLACE = ['zoom', 'x', 'y'];
-const CART = ['system', 'seconds', 'between', 'order', 'menu', 'titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints', 'mono', 'other'];   // the settings of the whole cartridge
+const CART = ['system', 'seconds', 'between', 'order', 'menu', 'titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints', 'mono', 'other', 'occasion', 'onumber', 'oname'];   // the settings of the whole cartridge
 const CARD = ['c1', 'c2', 'c3', 'c4', 'clook', 'cbehind'];   // those of a message card
 const convert = pool($('converter').textContent);
 const canvasOf = (photo) => { const c = document.createElement('canvas'); c.width = photo.width; c.height = photo.height; c.getContext('2d').putImageData(new ImageData(photo.data, photo.width), 0, 0); return c; };
@@ -19,6 +20,7 @@ const place = ({ zoom, x, y } = { zoom: 1, x: 0.5, y: 0.5 }) => ({ zoom, x, y })
 const newPhoto = (name, canvas, at) => ({ name, canvas, ...place(at) });
 // photos: one for each cell of the layout, or more, if it had more before. chosen: the one being placed.
 const newPage = (photos, look) => ({ photos, look: { ...look }, chosen: 0, made: {}, pic: null, busy: null, get name() { return this.photos[0]?.name ?? 'page'; } });
+// last: the card an occasion put at the end. Photos added later go before it.
 const newCard = (card) => ({ photos: [], card, look: { ...PAGE }, chosen: 0, made: {}, pic: null, busy: null, get name() { return [this.card.c1, this.card.c2].filter(Boolean).join(' ') || 'message card'; } });
 // The dots of a photo, kept for the few used last: they take as much room as the photo itself
 const recent = new Map();
@@ -31,12 +33,14 @@ function dots(photo) {
 const EXAMPLE = { ...PAGE, kind: 'steady', dither: 'pattern', colour: 1.5 };   // what suits the example photo
 let onTitle = false;                                       // the title is being shown, not list[now]
 let list = [Object.assign(newPage([newPhoto('example', canvasOf(example()))], PAGE), { example: true })], now = 0;
-let unsaved = false; const touched = () => { unsaved = !list[0].example; };
+const sample = () => list.find((p) => p.example);          // the example photo's page, until there is something else
+let unsaved = false, undo = null; const touched = () => { unsaved = !sample(); undo = null; $('undress').hidden = true; };
 
 const HUES = ['Grey only', 'Yellow only', 'Amber only', 'Orange only', 'Red only', 'Magenta only', 'Purple only', 'Violet only', 'Blue only', 'Sky blue only', 'Teal only', 'Sea green only', 'Green only', 'Lime only', 'Olive only', 'Tan only'];
 $('colours').add(new Option('All of them', 'all'));
 HUES.forEach((h, i) => { const o = new Option(h, i); o.style.background = `rgb(${PALETTE[i * 8 + 5]})`; $('colours').add(o); });
 for (const l of Object.keys(LOOKS)) { $('tlook').add(new Option(l, l)); $('clook').add(new Option(l, l)); }
+for (const [id, o] of Object.entries(OCCASIONS)) $('occasion').add(new Option(o.label, id));
 for (const m of Object.keys(MOUNTS)) $('mountColour').add(new Option(m, m));
 
 const say = (text, bad) => { $('msg').textContent = text; $('msg').classList.toggle('bad', !!bad); };
@@ -216,7 +220,7 @@ function sizes() {
   $('kitname').placeholder = kitName(onTitle ? 'title' : list[now].name);
   const n = banks(), fits = n <= MOST, bad = [...($('titled').checked ? ['t1', 't2', 't3'].map((id) => $(id).value) : []), ...list.flatMap((p) => (p.card ? [p.card.c1, p.card.c2, p.card.c3, p.card.c4] : []))].map(wrongLetter).find(Boolean);
   $('size').textContent = bad ? `A title or message card can't draw ${bad}. They have letters, numbers and - . ! ' / + & ? :` : fits ? `${list.length === 1 ? 'One page' : list.length + ' pages'}, a ${sizeFor(n).banks * 4}K cartridge.` : `That needs ${n} banks and a cartridge has ${MOST}. Take out ${list.length > 1 ? 'some pages or ' : ''}an option.`;
-  $('size').classList.toggle('bad', !fits || !!bad); $('save').disabled = $('play').disabled = making || !fits || !!bad; $('project').disabled = !!list[0].example;
+  $('size').classList.toggle('bad', !fits || !!bad); $('save').disabled = $('play').disabled = making || !fits || !!bad; $('project').disabled = !!sample();
 }
 function changed() {
   const p = list[now]; if (onTitle || p.card) return;
@@ -237,23 +241,23 @@ const plainName = (file) => file.name.replace(/\.[^.]*$/, '') || 'picture';
 async function open(files) {
   const bad = [], notes = []; let left = 0; say('Reading…');
   const room = () => list.filter((p) => !p.example).length < MOST;
-  const add = (page) => { if (list[0].example) { list = []; compare(0); } list.push(page); now = list.length - 1; onTitle = false; };
+  const add = (page) => { if (sample()) { list = list.filter((p) => !p.example); compare(0); } now = list.at(-1)?.last && !page.last ? list.length - 1 : list.length; list.splice(now, 0, page); onTitle = false; };
   for (const file of files) {
     if (/\.picturecart$/i.test(file.name)) {
       try {
-        const { cart, pages } = await readProject(file), fresh = !!list[0].example;
+        const { cart, pages } = await readProject(file), fresh = !!sample(); if (fresh) { list = list.filter((p) => p.example); now = 0; }
         for (const p of pages) {
           if (!room()) { left++; continue; }
-          if (p.card) { const c = allowed(p.card, CARD, { c1: '', c2: '', c3: '', c4: '', clook: 'Sunset', cbehind: false }); for (const k of CARD.slice(0, 4)) c[k] = c[k].slice(0, 10); add(newCard(c)); continue; }
+          if (p.card) { const c = allowed(p.card, CARD, { c1: '', c2: '', c3: '', c4: '', clook: 'Sunset', cbehind: false }); for (const k of CARD.slice(0, 4)) c[k] = c[k].slice(0, 10); add(Object.assign(newCard(c), { last: p.last && !list.some((q) => q.last) })); continue; }
           const photos = []; for (const f of p.photos) photos.push(f ? newPhoto(f.name, await photoFrom(f.blob), allowed(place(f), PLACE, place())) : undefined);
           const { zoom, x, y, ...look } = allowed(p.look, KEYS, PAGE); look.caption = look.caption.slice(0, 40); if (photosIn(look.layout) === 1 && !photos[0]) throw new Error('no photo'); add(newPage(photos, look));
         }
-        if (fresh) { write(allowed(cart, CART, read(CART)), CART); now = 0; } else notes.push(`The pages in ${file.name} were added to yours.`);
+        if (fresh) { write(allowed(cart, CART, read(CART)), CART); boxes(); now = 0; } else notes.push(`The pages in ${file.name} were added to yours.`);
       } catch { bad.push(`This page could not open ${file.name} as a saved project.`); }
       continue;
     }
     if (!room()) { left++; continue; }
-    try { const got = newPhoto(plainName(file), await photoFrom(file)), p = list[now]; add(newPage([got], { ...(p.card || (p.example && !p.changed) ? PAGE : p.look), layout: 'one', caption: '' })); }   // a new photo starts with the look you are using
+    try { const got = newPhoto(plainName(file), await photoFrom(file)), from = list[now].card ? list.findLast((p) => !p.card)?.look ?? PAGE : list[now].look, { mount, mountColour } = from; add(newPage([got], { ...(sample() && !sample().changed ? { ...PAGE, mount, mountColour } : from), layout: 'one', caption: '' })); }   // a new photo starts with the look you are using
     catch { bad.push(`This browser could not read ${file.name} as a picture. A JPG or PNG should work.`); }
   }
   touched(); arrange();
@@ -275,9 +279,28 @@ $('fill').onclick = () => $('cellfile').click();
 $('borrow').onclick = () => { const p = list[now], [next] = list.splice(now + 1, 1); p.photos[p.chosen] = next.photos[0]; const empty = Array.from({ length: photosIn(p.look.layout) }, (_, i) => i).find((i) => !p.photos[i]); if (empty !== undefined) p.chosen = empty; touched(); redo(p); arrange(); say('The next page is now part of this one.'); };
 $('addcard').onclick = () => {
   if (list.filter((p) => !p.example).length >= MOST) { say(`A cartridge holds ${MOST} pages.`, true); return; }
-  if (list[0].example) list = []; else now++;
+  if (sample()) { list = list.filter((p) => !p.example); now = 0; } else now = list[now].last ? now : now + 1;
   list.splice(now, 0, newCard({ c1: 'HAPPY', c2: 'BIRTHDAY', c3: '', c4: '', clook: 'Sunset', cbehind: false })); onTitle = false; touched(); arrange(); $('c1').focus(); $('c1').select();
 };
+
+// --- an occasion ---
+function boxes(begin) { const o = OCCASIONS[$('occasion').value]; for (const [id, key] of [['onumber', 'number'], ['oname', 'name']]) { $(id).parentElement.hidden = !o[key]; $(id).previousElementSibling.textContent = o[key] ?? ''; } if (begin) $('onumber').value = o.start ?? ''; $('onumber').inputMode = o.free ? 'text' : 'numeric'; }
+$('occasion').addEventListener('input', () => { boxes(true); $('omsg').textContent = ''; });
+const tell = (text, bad) => { $('omsg').textContent = text; $('omsg').classList.toggle('bad', !!bad); };
+$('dress').onclick = () => {
+  const id = $('occasion').value, got = occasion(id, $('onumber').value, $('oname').value); if (got.problem) { tell(got.problem, true); return; }
+  const before = { list: [...list], now, onTitle, looks: list.map((p) => p.look), cart: read(CART) }, max = (n, title) => banksFor(n, { ...options(), title }) <= MOST;
+  list = list.filter((p) => !p.last);                      // the card of the occasion before
+  if (!list.length) { list = before.list; tell('Add some photos first.', true); return; }
+  const title = max(list.length, true), card = max(list.length + 1, title);
+  for (const p of list) if (!p.card) { p.look = { ...p.look, ...got.frame }; redo(p); }
+  if (card) list.push(Object.assign(newCard(got.card), { last: true }));
+  write({ ...got.title, ...got.cart, titled: title }, [...Object.keys(got.title), ...Object.keys(got.cart), 'titled']);
+  touched(); undo = before; $('undress').hidden = false; now = Math.min(now, list.length - 1); onTitle = title; arrange();
+  tell(title && card ? 'Added a title and a last card, and changed the frames and what happens between pages. Change any of it below.' : title ? 'Added a title and changed the frames. The cartridge had no room for a last card.' : card ? 'Added a last card and changed the frames. The cartridge had no room for a title.' : 'Changed the frames. The cartridge had no room for a title or a last card.');
+};
+$('undress').onclick = () => { const { looks, cart, ...was } = undo; ({ list, now, onTitle } = was); list.forEach((p, i) => { if (!p.card) { p.look = looks[i]; redo(p); } }); write(cart, CART); touched(); boxes(); arrange(); tell('Back as it was.'); $('dress').focus(); };
+boxes(true);
 
 function save(blob, as) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = as; a.click();

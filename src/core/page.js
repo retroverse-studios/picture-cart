@@ -7,7 +7,7 @@ import { colourOn } from './palette.js';
 import { lettering, wrongLetter } from './title.js';
 
 export const PAGE = { ...DEFAULTS, layout: 'one', mount: 'none', mountColour: 'White', caption: '' };
-export const MOUNTS = { White: 14, Cream: 252, Silver: 8, Gold: 24, Red: 66, Pink: 76, Purple: 100, Blue: 130, 'Sky blue': 170, Green: 196, Black: 0 };
+export const MOUNTS = { White: 14, Cream: 254, Silver: 8, Gold: 42, Red: 66, Pink: 76, Purple: 100, Blue: 130, 'Sky blue': 170, Green: 196, Black: 0 };
 const BARS = { none: 0, thin: 6, wide: 16 };                // lines of mount above the picture and under it
 
 // Where the photos go, as rows of cells: [left, right, first row, last row] in halves of the width
