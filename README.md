@@ -16,6 +16,8 @@ A photo has ten looks to choose from: Photo, Flat, Two-tone, Bold, Edges, Shaded
 
 Every line has two colours of its own, and some looks get more. The four-tone and four-colour ones show two pictures in turn, so they flicker and take twice the space. The cartridges need no extra chips, and use standard bank switching: 4K for each picture, title and extra version, up to 64K.
 
+A recording can play all the way through while the pages change. That takes a bigger cartridge, 128K to 512K of type 3E, which Stella plays and some flash cartridges may not.
+
 It also saves a picture as source code, in batari Basic or assembly, to use as a title or cutaway screen in a game of your own. [`docs/spec.md`](docs/spec.md) says how it all works.
 
 ## Building it
@@ -37,6 +39,7 @@ make share    # site/share.png, the picture links to the page show
 | [`src/move.asm`](src/move.asm) | What happens between pictures: curtains, a slide, a blind |
 | [`src/menu.asm`](src/menu.asm), [`src/core/menu.js`](src/core/menu.js) | The options screen, and its words |
 | [`src/tune.asm`](src/tune.asm), [`tools/tunes.txt`](tools/tunes.txt) | The tune player, and the tunes. `node tools/make-tunes.mjs` fits them to the console's notes, with [Song to Atari](https://github.com/retroverse-studios/song-to-atari) in the folder beside this one |
+| [`src/music.asm`](src/music.asm), [`src/core/music.js`](src/core/music.js), [`src/core/recording.js`](src/core/recording.js) | A cartridge with a recording that plays all the way through. The last of these comes from Song to Atari |
 | [`src/wide.asm`](src/wide.asm), [`steady.asm`](src/steady.asm), [`full.asm`](src/full.asm), [`cells.asm`](src/cells.asm) | The programs that draw a picture: one for each type, and one for Colour cells |
 | [`src/core/convert.js`](src/core/convert.js) | Photo to picture: cropping, choosing colours, placing dots |
 | [`src/core/styles.js`](src/core/styles.js) | The other looks, the pairs of colours and the dyes |

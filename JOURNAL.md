@@ -171,3 +171,11 @@ Colour cells needed a program of its own. Its four colours for each two lines fi
 Drawn from two paintings, Four-tone colour looked closer to them than the page's first way of doing it. Four colours made the sun darker than the sky round it, because brown and pink happened to add up well. It now has to keep dark and light in order.
 
 A test found that the page did not say an 8K cartridge was needed when a look took a second place.
+
+### 26. Music, on the page
+
+The trial went onto the page, and could do more than the trial had. A frame needed the colour at the sides of the picture to change with the page, which took one of the spare lines above it. Four tones needed two slices taking turns, which took part of the same line. A title was going to be left out. Its letters fit in the 96 dots of a Detailed picture if each block is two dots wide, so it is the first page.
+
+Curtains, the options screen, second versions and PAL are not there. The page turns those settings off while there is music, and puts them back when it goes.
+
+Random pictures and random sound ran for 300 frames with every dot and level right.

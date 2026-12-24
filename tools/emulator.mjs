@@ -1,5 +1,5 @@
 // Runs a cartridge in 6502.ts for some frames. `each(board, n, picture)` is called after frame n,
-// and can press buttons or keep what it shows; `before(board)`, before the console is on. `tv` is 'ntsc' or 'pal'. Returns { frames: lines in each frame, width,
+// and can press buttons or keep what it shows; `before(board)`, before the console is on. `tv` is 'ntsc' or 'pal'. type: the sort of cartridge, if it is not to be guessed. Returns { frames: lines in each frame, width,
 // height, pixels: the last frame, one number a pixel, syncs: the lines from each VSYNC to the next }.
 // `frames` counts from the top of one picture to the top of the next, as the emulator does. A TV
 // goes by `syncs`. They differ for one frame when a game has its picture higher on the screen.
@@ -9,8 +9,8 @@ const Board = unwrap(require('6502.ts/lib/machine/stella/Board'));
 const Config = unwrap(require('6502.ts/lib/machine/stella/Config'));
 const Factory = unwrap(require('6502.ts/lib/machine/stella/cartridge/CartridgeFactory'));
 
-export async function play(rom, count, each, before, tv = 'ntsc') {
-  const board = new Board(Config.create({ tvMode: tv === 'pal' ? 1 : 0 }), await new Factory().createCartridge(rom)), video = board.getVideoOutput();
+export async function play(rom, count, each, before, tv = 'ntsc', type) {
+  const board = new Board(Config.create({ tvMode: tv === 'pal' ? 1 : 0 }), await new Factory().createCartridge(rom, type)), video = board.getVideoOutput();
   const width = video.getWidth(), height = video.getHeight(), frames = [], syncs = []; let line = 0, last = null, sync = 0, start = 0, pixels = null;
   video.setSurfaceFactory(() => {
     const buffer = new Uint32Array(width * height), s = { getWidth: () => width, getHeight: () => height, getBuffer: () => buffer, getByteOrder: () => 0, fill: (v) => { buffer.fill(v); return s; } };
@@ -19,7 +19,7 @@ export async function play(rom, count, each, before, tv = 'ntsc') {
   video.newFrame.addHandler((s) => { frames.push(line - start); start = line; pixels = new Uint32Array(s.getBuffer()); each?.(board, frames.length, { width, height, pixels, tv }); });
   const bus = board.getBus(), write = bus.write;
   bus.write = function (address, value) {
-    if ((address & 0x10ff) === 0) { if ((value & 2) && !sync) { if (last !== null) syncs.push(line - last); last = line; } sync = value & 2; }
+    if ((address & 0x10bf) === 0) { if ((value & 2) && !sync) { if (last !== null) syncs.push(line - last); last = line; } sync = value & 2; }
     return write.call(this, address, value);
   };
   before?.(board);

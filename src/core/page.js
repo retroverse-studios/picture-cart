@@ -7,7 +7,9 @@ import { colourOn } from './palette.js';
 import { STYLES } from './styles.js';
 import { lettering, wrongLetter } from './title.js';
 
-export const PAGE = { ...DEFAULTS, layout: 'one', mount: 'none', mountColour: 'White', caption: '' };
+export const PAGE = { ...DEFAULTS, high: LINES, layout: 'one', mount: 'none', mountColour: 'White', caption: '' };
+// high: the lines there are, in the middle of the 192. paired: each two lines share their colours. A cartridge with music needs both
+const pairs = (o) => !!o.paired || !!STYLES[o.style]?.cells;
 export const MOUNTS = { White: 14, Cream: 254, Silver: 8, Gold: 42, Red: 66, Pink: 76, Purple: 100, Blue: 130, 'Sky blue': 170, Green: 196, Black: 0 };
 const BARS = { none: 0, thin: 6, wide: 16 };                // lines of mount above the picture and under it
 
@@ -28,13 +30,13 @@ const GAP = 4;                                              // lines between two
 
 // The cells of a layout in a picture `wide` pixels by `lines`, as { x, y, w, h }. Those side by
 // side touch: the thin line between them is drawn later.
-export function cells(layout, wide, lines) {
-  const { rows, cells: list } = LAYOUTS[layout], edge = (r) => Math.round((r * (lines + GAP)) / rows);
+export function cells(layout, wide, lines, paired = false) {
+  const { rows, cells: list } = LAYOUTS[layout], step = paired ? 2 : 1, edge = (r) => Math.round((r * (lines + GAP)) / rows / step) * step;
   return list.map(([a, b, from, to]) => ({ x: (a * wide) / 2, y: edge(from), w: ((b - a) * wide) / 2, h: edge(to + 1) - GAP - edge(from) }));
 }
 
 // The caption in rows that fit, at most three, and how many lines of the screen they take
-const SPACE = 4, between = (o) => (STYLES[o.style]?.cells ? 4 : 3);   // lines above the caption, and between its rows. In colour cells two lines go together
+const SPACE = 4, between = (o) => (pairs(o) ? 4 : 3);   // lines above the caption, and between its rows
 function words(o) {
   const text = o.caption.toUpperCase().trim(), { wide } = KINDS[o.kind]; if (!text || wrongLetter(text)) return { rows: [], tall: 0 };
   const most = Math.floor((wide + 1) / 4), rows = [''];
@@ -52,9 +54,9 @@ function words(o) {
 // Where everything goes: the most lines the photos may take, and where they start
 function plan(o) {
   const bar = BARS[o.mount], { tall, rows, scale, between } = words(o), under = tall + (tall ? Math.max(bar, SPACE) : bar);
-  return { bar, under, rows, scale, between, tall, even: !!STYLES[o.style]?.cells, room: (bar || tall ? LINES - bar - under : LINES) & ~1 };
+  return { bar, under, rows, scale, between, tall, even: pairs(o), over: (LINES - o.high) >> 1, room: (bar || tall ? o.high - bar - under : o.high) & ~1 };
 }
-const start = ({ bar, room, under, even }, lines, mounted) => (mounted ? bar + ((room - lines) >> 1) : (LINES - lines - under) >> 1) & (even ? ~1 : ~0);
+const start = ({ bar, room, under, even, over }, lines, mounted) => (mounted ? over + bar + ((room - lines) >> 1) : (LINES - lines - under) >> 1) & (even ? ~1 : ~0);
 
 // How the photos of a page lie: like convert.js's `frame`, with `top`, the first line. A page with
 // several fills the room there is.
@@ -81,7 +83,7 @@ function dress(made, o, p, grey) {
   pic.bits.set(made.bits.subarray(made.top * wide, (made.top + lines) * wide), top * wide);
   if (made.cells) { pic.cells = new Uint8Array(LINES * 2); pic.cells.set(made.cells.subarray(made.top * 2, (made.top + lines) * 2), top * 2); }
   if (!alone) {
-    const at = cells(o.layout, wide, lines), used = (x, y) => at.some((c) => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h), split = wide / 2;
+    const at = cells(o.layout, wide, lines, pairs(o)), used = (x, y) => at.some((c) => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h), split = wide / 2;
     for (let y = 0; y < lines; y++) {
       const row = top + y, inside = Array.from({ length: wide }, (_, x) => used(x, y));
       if (!inside.includes(true)) { pic.ink[row] = pic.paper[row] = mount; pic.bits.fill(0, row * wide, (row + 1) * wide); continue; }   // between two photos: the mount shows

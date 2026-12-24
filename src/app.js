@@ -5,6 +5,8 @@ import { cells, greyed, MOUNTS, PAGE, pageFrame, photosIn } from './core/page.js
 import { example } from './core/example.js';
 import { PALETTE, TVS } from './core/palette.js';
 import { buildKit, KIT_KINDS, kitName, kitSize } from './core/kit.js';
+import { buildMusicCart, FRAME, framesFor, HIGH, narrow, secondsFor } from './core/music.js';
+import { levelSound, wav, WAV_RATE } from './core/recording.js';
 import { occasion, OCCASIONS } from './core/occasion.js';
 import { INKS, STYLES, TINTS } from './core/styles.js';
 import { LOOKS, titlePicture, wrongLetter } from './core/title.js';
@@ -13,8 +15,8 @@ import { mount } from './player.js';
 import { pool } from './pool.js';
 import { packProject, readProject } from './project.js';
 
-const $ = (id) => document.getElementById(id), KEYS = Object.keys(PAGE).filter((k) => k !== 'tv'), PLACE = ['zoom', 'x', 'y'];
-const CART = ['system', 'seconds', 'between', 'order', 'menu', 'titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints', 'tune', 'mono', 'other', 'occasion', 'onumber', 'oname'];   // the settings of the whole cartridge
+const $ = (id) => document.getElementById(id), KEYS = Object.keys(PAGE).filter((k) => !['tv', 'high', 'paired'].includes(k)), PLACE = ['zoom', 'x', 'y'];
+const CART = ['system', 'seconds', 'between', 'order', 'menu', 'titled', 't1', 't2', 't3', 'tlook', 'tbehind', 'thints', 'tune', 'mono', 'other', 'msize', 'mstart', 'mkind', 'occasion', 'onumber', 'oname'];   // the settings of the whole cartridge
 const CARD = ['c1', 'c2', 'c3', 'c4', 'clook', 'cbehind'];   // those of a message card
 const convert = pool($('converter').textContent);
 const canvasOf = (photo) => { const c = document.createElement('canvas'); c.width = photo.width; c.height = photo.height; c.getContext('2d').putImageData(new ImageData(photo.data, photo.width), 0, 0); return c; };
@@ -58,10 +60,12 @@ const read = (keys = KEYS) => Object.fromEntries(keys.map((k) => [k, valueOf($(k
 // Settings from a file, with anything the page's own controls would not allow put back
 function allowed(from, keys, plain) { const was = read(keys); write({ ...plain, ...from }, keys); const got = read(keys); for (const k of keys) if ($(k).tagName === 'SELECT' && got[k] === '') got[k] = plain[k]; write(was, keys); return got; }
 const paint = (canvas, pic, half) => { const g = canvas.getContext('2d'); if (pic) g.putImageData(new ImageData(screen(pic, half), 160, LINES), 0, 0); else { g.fillStyle = '#000'; g.fillRect(0, 0, 160, LINES); } };
-const tv = () => $('system').value, shape = () => (160 * TVS[tv()].pixel) / LINES;
+// The recording that plays all the way through: { name, bytes: the file, wave: its sound, 44,100 numbers a second }
+let music = null; const WAVE = 44100;
+const tv = () => (music ? 'ntsc' : $('system').value), shape = () => (160 * TVS[tv()].pixel) / LINES;
 
 // --- laying out photos ---
-const several = (p) => photosIn(p.look.layout) > 1, flickers = (p) => !p.card && (KINDS[p.look.kind].duty < 1 || !!STYLES[p.look.style].two);
+const several = (p) => photosIn(p.look.layout) > 1, lookOf = (p) => ({ ...p.look, tv: tv(), ...(music && { paired: true, high: HIGH, kind: 'wide' }) }), kindOf = (p) => (music || STYLES[p.look.style].cells ? 'wide' : p.look.kind), flickers = (p) => !!music || !p.card && (KINDS[p.look.kind].duty < 1 || !!STYLES[p.look.style].two);
 // What stands in for a look where nothing may flicker
 const calmed = ({ look: { kind, style } }) => ({ kind: kind === 'wide' ? 'steady' : kind, style: STYLES[style].calm ?? style });
 // The part of a photo that shows in a space `shape` times as wide as it is tall
@@ -70,10 +74,10 @@ function crop({ canvas: { width, height }, zoom, x, y }, shape, stretch) {
   return { x: (width - w) * x, y: (height - h) * y, w, h };
 }
 // How the page lies on the screen: { wide, lines, top }, and at: its cells, each with the part of its photo that shows
-function lie(p, o = { ...p.look, tv: tv() }) {
+function lie(p, o = lookOf(p)) {
   const { kind } = o, { dot } = KINDS[kind], { pixel } = TVS[o.tv];
   if (!several(p)) { const { canvas, ...at } = p.photos[0], f = pageFrame(canvas.width, canvas.height, { ...o, ...place(at) }); return { ...f, at: [{ x: 0, y: 0, w: f.wide, h: f.lines, part: { x: f.x, y: f.y, w: f.w, h: f.h } }] }; }
-  const f = pageFrame(1, 1, o); return { ...f, at: cells(o.layout, f.wide, f.lines).map((c, i) => ({ ...c, part: p.photos[i] && crop(p.photos[i], (c.w * dot * pixel) / c.h, o.shape === 'stretch') })) };
+  const f = pageFrame(1, 1, o); return { ...f, at: cells(o.layout, f.wide, f.lines, o.paired).map((c, i) => ({ ...c, part: p.photos[i] && crop(p.photos[i], (c.w * dot * pixel) / c.h, o.shape === 'stretch') })) };
 }
 // All the photos of a page on one canvas, as wide and tall as they will be
 function sheet(p, o) {
@@ -88,8 +92,9 @@ function sheet(p, o) {
 }
 
 // --- converting, in the background ---
-const cardPicture = ({ c1, c2, c3, c4, clook, cbehind }) => titlePicture({ tv: tv(), lines: [c1, c2], small: [c3, c4], look: clook, behind: cbehind });
-function drawing(p, extra, mono) { const o = { ...p.look, tv: tv(), ...extra }; if (!several(p)) return convert(dots(p.photos[0]), { ...o, ...place(p.photos[0]) }, mono); const c = sheet(p, o); return convert(c.getContext('2d').getImageData(0, 0, c.width, c.height), o, mono); }
+const fitted = (pic, own) => (music && !own ? narrow(pic) : pic);   // own: for a game of one's own, as it always was
+const cardPicture = ({ c1, c2, c3, c4, clook, cbehind }, own) => fitted(titlePicture({ tv: tv(), lines: [c1, c2], small: [c3, c4], look: clook, behind: cbehind }), own);
+function drawing(p, extra, mono) { const o = { ...lookOf(p), ...extra }; if (!several(p)) return convert(dots(p.photos[0]), { ...o, ...place(p.photos[0]) }, mono); const c = sheet(p, o); return convert(c.getContext('2d').getImageData(0, 0, c.width, c.height), o, mono); }
 // A version of a page for the cartridge: plain, mono, steady (without the flicker) or lines. Or
 // kit, for somebody's own game: with no mount, which would need the cartridge's own program.
 function version(p, name = 'plain') {
@@ -97,7 +102,7 @@ function version(p, name = 'plain') {
   const dark = (of) => version(p, of).then(scanlines), lively = flickers(p);
   if (p.card) return (p.made[name] ??= /Lines$|^lines/.test(name) ? dark(/Mono/.test(name) ? 'mono' : 'plain') : Promise.resolve(/ono$/.test(name) ? greyed(cardPicture(p.card)) : cardPicture(p.card)));
   const turn = (extra, mono) => drawing(p, extra, mono);
-  return (p.made[name] ??= { plain: () => turn({}), mono: () => turn({}, true), steady: () => (lively ? turn(calmed(p)) : version(p)), steadyMono: () => (lively ? turn(calmed(p), true) : version(p, 'mono')), kit: () => turn({ mount: 'none', ...(lively && calmed(p)) }),
+  return (p.made[name] ??= { plain: () => turn({}), mono: () => turn({}, true), steady: () => (lively ? turn(calmed(p)) : version(p)), steadyMono: () => (lively ? turn(calmed(p), true) : version(p, 'mono')), kit: () => turn({ mount: 'none', paired: false, high: LINES, ...(lively && calmed(p)) }),
     lines: () => dark('plain'), linesMono: () => dark('mono'), steadyLines: () => dark('steady'), steadyLinesMono: () => dark('steadyMono') }[name]());
 }
 // Brings p.pic up to date. While it works, more changes only mean one more go at the end.
@@ -118,7 +123,7 @@ function samples() {
   pause = setTimeout(async () => {
     const { made } = p, here = () => !onTitle && list[now] === p && p.made === made; if (p.busy) await p.busy; if (!here()) return; drawnFor = made;
     await Promise.all([...$('styles').children].map(async (b) => {
-      const { style } = b.dataset, { left, dot, wide } = KINDS[STYLES[style].cells ? 'wide' : p.look.kind]; let pic; try { pic = await (style === p.look.style ? version(p) : version(p, 'look-' + style)); } catch { return; } if (!here()) return;
+      const { style } = b.dataset, { left, dot, wide } = KINDS[music || STYLES[style].cells ? 'wide' : p.look.kind]; let pic; try { pic = await (style === p.look.style ? version(p) : version(p, 'look-' + style)); } catch { return; } if (!here()) return;
       const whole = document.createElement('canvas'), c = b.firstChild, g = c.getContext('2d'), W = wide * dot; whole.width = 160; whole.height = LINES; paint(whole, pic); c.height = 168; c.width = Math.round((168 * W * TVS[tv()].pixel) / LINES); g.imageSmoothingEnabled = false; g.drawImage(whole, left, 0, W, LINES, 0, 0, c.width, c.height);
     }));
   }, 250);
@@ -126,20 +131,65 @@ function samples() {
 function shown(p) { const n = list.indexOf(p) + ($('titled').checked ? 1 : 0); paint($('strip').children[n].firstChild, p.pic); if (!onTitle && list[now] === p) show(); }
 
 // --- the title and the options ---
-const options = () => ({ menu: $('menu').checked && (list.length > 1 || $('titled').checked), title: $('titled').checked, mono: $('mono').checked, other: $('other').value });
-const theTitle = () => { const { menu, mono, other } = options(); return titlePicture({ tv: tv(), lines: [$('t1').value, $('t2').value], look: $('tlook').value, behind: $('tbehind').checked,
-  small: [$('t3').value, ...($('thints').checked ? [menu && 'LEFT MENU', mono && 'UP B-W', other && 'DOWN ' + { lines: 'LINES', steady: 'STILL' }[other]].filter(Boolean).slice(0, 2) : [])] }); };
+const options = () => (music ? { menu: false, title: $('titled').checked, mono: false, other: '' } : { menu: $('menu').checked && (list.length > 1 || $('titled').checked), title: $('titled').checked, mono: $('mono').checked, other: $('other').value });
+const theTitle = (own) => { const { menu, mono, other } = options(); return fitted(titlePicture({ tv: tv(), lines: [$('t1').value, $('t2').value], look: $('tlook').value, behind: $('tbehind').checked,
+  small: music && !own ? [] : [$('t3').value, ...($('thints').checked ? [menu && 'LEFT MENU', mono && 'UP B-W', other && 'DOWN ' + { lines: 'LINES', steady: 'STILL' }[other]].filter(Boolean).slice(0, 2) : [])] }), own); };
 // How many pictures, versions included, have a second one to take turns with. The still versions have none
-const twins = (list) => { const { mono, other } = options(); return list.filter((p) => !p.card && STYLES[p.look.style].two).length * (mono ? 2 : 1) * (other === 'lines' ? 2 : 1); };
+const twins = (list) => { if (music) return 0; const { mono, other } = options(); return list.filter((p) => !p.card && STYLES[p.look.style].two).length * (mono ? 2 : 1) * (other === 'lines' ? 2 : 1); };
 const banks = (over = {}, pages = list) => banksFor(pages.length, { ...options(), twins: twins(pages), ...over });
 // calm: with a Steady picture in place of each one that flickers
 async function cartridge(calm) {
+  if (music) { const pics = await Promise.all(list.map((p) => version(p))); return buildMusicCart([...($('titled').checked ? [theTitle()] : []), ...pics], await levels(), { seconds: Number($('seconds').value), size: Number($('msize').value) }); }
   const { title, menu, mono, other } = options(), calmer = { plain: 'steady', mono: 'steadyMono', lines: 'steadyLines', linesMono: 'steadyLinesMono' }, of = (name) => Promise.all(list.map((p) => version(p, (calm && calmer[name]) || name)));
   const tune = $('tune').value, sings = tune && list.at(-1).card, sung = (pics) => pics.map((p, i) => (sings && i === pics.length - 1 ? { ...p, tune } : p));
   const o = { tv: tv(), seconds: Number($('seconds').value), between: $('between').value, shuffled: $('order').value === 'shuffled', menu, ...(title && { title: { ...theTitle(), ...(tune && { tune }) } }) }, none = Promise.resolve(null);
   const [pics, m, x, xm] = await Promise.all([of('plain'), mono ? of('mono') : none, other ? of(other) : none, mono && other ? of(other + 'Mono') : none]);
   return buildCart(sung(pics), { ...o, ...(m && { mono: sung(m) }), ...(x && { other: sung(x) }), ...(xm && { otherMono: sung(xm) }) });
 }
+
+// --- music all the way through ---
+const slices = () => ($('titled').checked ? 1 : 0) + list.reduce((n, p) => n + (!p.card && STYLES[p.look.style].two ? 2 : 1), 0);
+// Which part of the recording there is room for: where it begins and how long it is, in seconds
+function part() { const whole = music.wave.length / WAVE, from = Math.max(0, Math.min(whole - 1, Number($('mstart').value) || 0)); return { from, long: Math.min(whole - from, secondsFor(slices(), Number($('msize').value))) }; }
+let kept = null;                                           // the levels made last, and what for
+function levels() {
+  const { from, long } = part(), most = framesFor(slices(), Number($('msize').value)) * FRAME, version = $('mkind').value, key = [from, long, most, version].join(); if (kept?.music === music && kept.key === key) return kept.levels;
+  const wave = music.wave.slice(Math.round(from * WAVE), Math.round((from + long) * WAVE)); if (from + long < music.wave.length / WAVE - 0.1) { const n = Math.min(wave.length, WAVE * 1.5); for (let i = 0; i < n; i++) wave[wave.length - 1 - i] *= i / n; }   // it is cut short, so it fades
+  const made = new Promise((yes, no) => {
+    const url = URL.createObjectURL(new Blob([$('converter').textContent], { type: 'text/javascript' })), w = new Worker(url), end = () => { w.terminate(); URL.revokeObjectURL(url); };
+    w.onmessage = ({ data }) => { end(); yes(data.levels); }; w.onerror = (e) => { end(); no(new Error(e.message || 'the sound could not be made')); }; w.postMessage({ wave, rate: WAVE, version }, [wave.buffer]);
+  }).then((v) => { const n = Math.min(most, Math.ceil(v.length / FRAME) * FRAME), out = new Uint8Array(n).fill(6); out.set(v.subarray(0, n)); return out; });
+  kept = { music, key, levels: made }; made.catch(() => { kept = null; }); return made;
+}
+const clock = (s) => (s < 60 ? `${Math.floor(s)} seconds` : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`);
+function musicBox() {
+  for (const id of ['system', 'tune']) $(id).disabled = !!music; for (const id of ['mono', 'other', 'thints', 't3']) $(id).disabled = !!music; if (music) for (const id of ['between', 'order', 'menu']) $(id).disabled = true;
+  $('musicbox').hidden = $('nomusic').hidden = !music; $('addmusic').textContent = music ? 'Choose another' : 'Choose a recording'; $('heard').hidden = !$('heard').src || !music;
+  if (music) { const { from, long } = part(), rest = music.wave.length / WAVE - from - long; $('musicnote').textContent = `${music.name}: ${clock(long)} of it plays${rest > 1 ? ', then fades' : ''} and begins again. Every page is Detailed, and the settings that music has no room for are off.`; $('musicnote').classList.remove('bad'); $('musicfold').open = true; }
+}
+const silent = () => { $('heard').pause(); $('heard').removeAttribute('src'); $('heard').hidden = true; };
+async function decoded(name, bytes) {
+  const sound = await new OfflineAudioContext(1, 1, WAVE).decodeAudioData(bytes.slice().buffer), wave = new Float32Array(sound.length);
+  for (let c = 0; c < sound.numberOfChannels; c++) { const d = sound.getChannelData(c); for (let i = 0; i < d.length; i++) wave[i] += d[i] / sound.numberOfChannels; }
+  if (wave.length < WAVE / 2) throw new Error('too short'); return { name, bytes, wave };
+}
+// Every page is drawn again, as with music they are a little shorter
+function setMusic(to) { music = to; kept = null; silent(); for (const p of list) redo(p); touched(); arrange(); }
+async function addMusic(file) {
+  $('musicnote').textContent = 'Reading\u2026'; $('musicnote').classList.remove('bad'); $('musicfold').open = true;
+  try { const got = await decoded(plainName(file), new Uint8Array(await file.arrayBuffer())); $('mstart').value = 0; setMusic(got); }
+  catch { $('musicnote').textContent = `This browser could not read ${file.name} as sound. An MP3, M4A or WAV file should work.`; $('musicnote').classList.add('bad'); }
+}
+$('addmusic').onclick = () => $('musicfile').click();
+$('musicfile').addEventListener('change', (e) => { const [f] = e.target.files; e.target.value = ''; if (f) addMusic(f); });
+$('nomusic').onclick = () => { setMusic(null); $('musicnote').textContent = ''; $('addmusic').focus(); };
+for (const id of ['msize', 'mstart', 'mkind']) $(id).addEventListener('input', () => { touched(); silent(); sizes(); musicBox(); });
+$('hear').onclick = async () => {
+  $('hear').disabled = true; $('hear').textContent = 'Making it\u2026';
+  try { const made = music, v = await levels(); if (music === made) { const a = $('heard'); a.src = URL.createObjectURL(new Blob([wav(levelSound(v), WAV_RATE)], { type: 'audio/wav' })); a.hidden = false; a.play().catch(() => {}); } }
+  catch (e) { $('musicnote').textContent = e.message; $('musicnote').classList.add('bad'); }
+  $('hear').disabled = false; $('hear').textContent = 'Hear it as the Atari plays it';
+};
 
 // --- the preview ---
 let halves = null;                                         // a flickering picture's two frames, while they are being shown
@@ -156,18 +206,18 @@ function show() {
   if (halves) requestAnimationFrame(flicker);
   for (const e of document.querySelectorAll('input[type=range]')) { const o = e.parentElement.querySelector('output'), v = e.id === 'zoom' ? Number(e.value).toFixed(1) + '×' : Math.round(e.value * 100) + '%'; if (o) o.value = v; e.setAttribute('aria-valuetext', v); }
   // The part of the photo in use, lying over what the console makes of it
-  const { left, dot } = KINDS[p.look.kind], area = $('area').style;
+  const { left, dot } = KINDS[kindOf(p)], area = $('area').style;
   area.left = `${left / 1.6}%`; area.width = `${(f.wide * dot) / 1.6}%`; area.top = `${(f.top / LINES) * 100}%`; area.height = `${(f.lines / LINES) * 100}%`;
   const c = $('photo'), g = c.getContext('2d');
-  if (several(p)) { const all = sheet(p, { ...p.look, tv: tv() }); c.width = all.width; c.height = all.height; g.drawImage(all, 0, 0); }
+  if (several(p)) { const all = sheet(p, lookOf(p)); c.width = all.width; c.height = all.height; g.drawImage(all, 0, 0); }
   else { const { part } = one, k = Math.min(1, 800 / part.h, 1100 / part.w); c.width = Math.max(1, Math.round(part.w * k)); c.height = Math.max(1, Math.round(part.h * k)); g.imageSmoothingQuality = 'high'; g.drawImage(photo.canvas, part.x, part.y, part.w, part.h, 0, 0, c.width, c.height); }
   const free = one.part ? [photo.canvas.width - one.part.w > 1, photo.canvas.height - one.part.h > 1] : [false, false];
   $('tv').style.cursor = free[0] || free[1] ? 'grab' : ''; $('tv').style.touchAction = free[1] ? 'none' : free[0] ? 'pan-y' : '';
   $('zoom').disabled = !photo; $('x').disabled = !free[0]; $('y').disabled = !free[1];
   const bad = wrongLetter(p.look.caption); $('capnote').textContent = bad ? `The caption can't draw ${bad}, so it is left out.` : '';
   $('mountColour').disabled = p.look.mount === 'none';
-  const style = STYLES[p.look.style]; $('colours').parentElement.hidden = !!style.inked; $('ink').parentElement.hidden = !style.inked; $('dither').disabled = p.look.style !== 'photo'; $('kind').disabled = !!style.cells;
-  $('stylenote').textContent = style.two ? `This look is two pictures shown in turn, so it takes two places on the cartridge. ${p.look.kind === 'wide' ? 'On Detailed it flickers twice as slowly as other looks, which is easier to see. Steady or Full screen is calmer.' : 'It flickers, as Detailed does.'}` : style.cells ? 'Colour cells is always a Detailed picture. It suits one bright thing on a dark background.' : '';
+  const style = STYLES[p.look.style]; $('colours').parentElement.hidden = !!style.inked; $('ink').parentElement.hidden = !style.inked; $('dither').disabled = p.look.style !== 'photo'; $('kind').disabled = !!style.cells || !!music;
+  $('stylenote').textContent = style.two ? `This look is two pictures shown in turn, so it takes two places on the cartridge. ${kindOf(p) === 'wide' ? 'On Detailed it flickers twice as slowly as other looks, which is easier to see. ' + (music ? '' : 'Steady or Full screen is calmer.') : 'It flickers, as Detailed does.'}` : style.cells && music ? 'With music there is no room for Colour cells, so this page is a Photo.' : style.cells ? 'Colour cells is always a Detailed picture. It suits one bright thing on a dark background.' : '';
   for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.style === p.look.style); samples();
   $('note').textContent = `${own ? (several(p) ? 'A page of ' + photosIn(p.look.layout) + '.' : p.name + '.') : 'An example: Earthrise, by NASA. Slide the handle to compare it with the photo.'} ${f.wide} × ${f.lines} pixels.${own && (free[0] || free[1]) ? ' Drag a photo to move it.' : ''}`;
   $('smallnote').textContent = own ? p.name : 'An example';
@@ -209,7 +259,7 @@ function choose(i) { const p = list[now]; p.chosen = i; write({ ...PAGE, ...p.lo
 // Dragging the preview moves the photo under it
 let drag = null;
 // Where on the page the pointer is, in the picture's own pixels and lines
-const spot = (e, f, p) => { const box = $('tv').getBoundingClientRect(), { left, dot } = KINDS[p.look.kind]; return [(((e.clientX - box.left) / box.width) * 160 - left) / dot, ((e.clientY - box.top) / box.height) * LINES - f.top]; };
+const spot = (e, f, p) => { const box = $('tv').getBoundingClientRect(), { left, dot } = KINDS[kindOf(p)]; return [(((e.clientX - box.left) / box.width) * 160 - left) / dot, ((e.clientY - box.top) / box.height) * LINES - f.top]; };
 $('tv').addEventListener('pointerdown', (e) => {
   const p = list[now]; if (onTitle || p.card || !e.isPrimary || e.button) return;
   const f = lie(p), [px, py] = spot(e, f, p), i = f.at.findIndex((c) => px >= c.x && px < c.x + c.w && py >= c.y && py < c.y + c.h);
@@ -244,6 +294,7 @@ function arrange() {
   $('seconds').disabled = list.length < 2; $('order').disabled = list.length < 2; $('between').disabled = $('menu').disabled = list.length < 2 && !titled;
   $('earlier').disabled = onTitle || now === 0; $('later').disabled = onTitle || now === list.length - 1;
   $('titlebox').hidden = !titled; tunes();
+  $('seconds').disabled = music ? list.length + (titled ? 1 : 0) < 2 : list.length < 2; musicBox();
   sizes(); { const p = list[now]; if (p.card) write(p.card, CARD); else write({ ...PAGE, ...p.look, ...place(p.photos[p.chosen]) }); } show();
 }
 // The tune plays on the title, and on the last page if that is a message card
@@ -251,8 +302,8 @@ function tunes() { const last = list.at(-1).card, titled = $('titled').checked; 
 let making = false;                                        // a cartridge is being put together
 function sizes() {
   $('kitname').placeholder = kitName(onTitle ? 'title' : list[now].name);
-  const n = banks(), fits = n <= MOST, bad = [...($('titled').checked ? ['t1', 't2', 't3'].map((id) => $(id).value) : []), ...list.flatMap((p) => (p.card ? [p.card.c1, p.card.c2, p.card.c3, p.card.c4] : []))].map(wrongLetter).find(Boolean);
-  $('size').textContent = bad ? `A title or message card can't draw ${bad}. They have letters, numbers and - . ! ' / + & ? :` : fits ? `${list.length === 1 ? 'One page' : list.length + ' pages'}, a ${sizeFor(n).banks * 4}K cartridge.` : `That needs ${n} banks and a cartridge has ${MOST}. Take out ${list.length > 1 ? 'some pages or ' : ''}an option${twins(list) ? ', or use fewer four-tone and four-colour looks, which take two each' : ''}.`;
+  const n = music ? list.length + ($('titled').checked ? 1 : 0) : banks(), fits = n <= MOST, bad = [...($('titled').checked ? ['t1', 't2', 't3'].map((id) => $(id).value) : []), ...list.flatMap((p) => (p.card ? [p.card.c1, p.card.c2, p.card.c3, p.card.c4] : []))].map(wrongLetter).find(Boolean);
+  $('size').textContent = bad ? `A title or message card can't draw ${bad}. They have letters, numbers and - . ! ' / + & ? :` : music && fits ? `${list.length === 1 ? 'One page' : list.length + ' pages'} and ${clock(part().long)} of music, a ${$('msize').value}K cartridge.` : fits ? `${list.length === 1 ? 'One page' : list.length + ' pages'}, a ${sizeFor(n).banks * 4}K cartridge.` : `That needs ${n} banks and a cartridge has ${MOST}. Take out ${list.length > 1 ? 'some pages or ' : ''}an option${twins(list) ? ', or use fewer four-tone and four-colour looks, which take two each' : ''}.`;
   $('size').classList.toggle('bad', !fits || !!bad); $('save').disabled = $('play').disabled = making || !fits || !!bad; $('project').disabled = !!sample();
 }
 function changed() {
@@ -281,17 +332,18 @@ async function open(files) {
   for (const file of files) {
     if (/\.picturecart$/i.test(file.name)) {
       try {
-        const { cart, pages } = await readProject(file), fresh = !!sample(); if (fresh) { list = list.filter((p) => p.example); now = 0; }
+        const { cart, pages, music: sound } = await readProject(file), fresh = !!sample(); if (fresh) { list = list.filter((p) => p.example); now = 0; }
         for (const p of pages) {
           if (!room()) { left++; continue; }
           if (p.card) { const c = allowed(p.card, CARD, { c1: '', c2: '', c3: '', c4: '', clook: 'Sunset', cbehind: false }); for (const k of CARD.slice(0, 4)) c[k] = c[k].slice(0, 10); add(Object.assign(newCard(c), { last: p.last && !list.some((q) => q.last) })); continue; }
           const photos = []; for (const f of p.photos) photos.push(f ? newPhoto(f.name, await photoFrom(f.blob), allowed(place(f), PLACE, place())) : undefined);
           const { zoom, x, y, ...look } = allowed(p.look, KEYS, PAGE); look.caption = look.caption.slice(0, 40); if (STYLES[look.style].cells) look.kind = 'wide'; if (photosIn(look.layout) === 1 && !photos[0]) throw new Error('no photo'); add(newPage(photos, look));
         }
-        if (fresh) { write(allowed(cart, CART, read(CART)), CART); boxes(); now = 0; } else notes.push(`The pages in ${file.name} were added to yours.`);
+        if (fresh) { write(allowed(cart, CART, read(CART)), CART); boxes(); now = 0; if (sound) try { music = await decoded(sound.name, sound.bytes); kept = null; silent(); for (const p of list) redo(p); } catch { bad.push('The music in it could not be read.'); } } else notes.push(`The pages in ${file.name} were added to yours.`);
       } catch { bad.push(`This page could not open ${file.name} as a saved project.`); }
       continue;
     }
+    if (/^audio\//.test(file.type)) { await addMusic(file); continue; }
     if (!room()) { left++; continue; }
     try { const got = newPhoto(plainName(file), await photoFrom(file)), from = list[now].card ? list.findLast((p) => !p.card)?.look ?? PAGE : list[now].look, { mount, mountColour } = from; add(newPage([got], { ...(sample() && !sample().changed ? { ...PAGE, mount, mountColour } : from), layout: 'one', caption: '' })); }   // a new photo starts with the look you are using
     catch { bad.push(`This browser could not read ${file.name} as a picture. A JPG or PNG should work.`); }
@@ -357,7 +409,7 @@ $('system').addEventListener('input', () => { touched(); for (const p of list) r
 let player = null, on = false; const flips = { ktv: false, kleft: false };
 function screenOn(yes) { on = yes; $('tv').hidden = $('view').hidden = $('editing').hidden = yes; $('playing').hidden = !yes; small(); $('play').textContent = yes ? 'Play it again' : 'Play it here'; }
 const still = matchMedia('(prefers-reduced-motion: reduce)'); let agreed = false;   // agreed: to the flashing, for this visit
-$('play').onclick = () => { if (list.some(flickers) && (!agreed || still.matches)) $('flash').showModal(); else start(false); };
+$('play').onclick = () => { if (list.some(flickers) && (!agreed || still.matches)) { $('calm').hidden = $('calmnote').hidden = !!music; $('flash').showModal(); } else start(false); };
 $('calm').onclick = () => { $('flash').close(); start(true); };
 $('flashing').onclick = () => { agreed = true; $('flash').close(); start(false); };
 $('flashno').onclick = () => $('flash').close();
@@ -398,7 +450,7 @@ $('reset').onclick = () => { const p = list[now]; p.look = { ...(p.example ? EXA
 const kitCalled = () => kitName($('kitname').value || (onTitle ? 'title' : list[now].name));
 $('language').addEventListener('input', () => show());
 $('kit').onclick = async () => {
-  const p = list[now], drawn = onTitle ? theTitle() : p.card && (await version(p)), fits = !!drawn || KIT_KINDS.includes(p.look.kind), basic = $('language').value === 'basic', name = kitCalled();
+  const p = list[now], drawn = onTitle ? theTitle(true) : p.card && cardPicture(p.card, true), fits = !!drawn || KIT_KINDS.includes(kindOf(p)), basic = $('language').value === 'basic', name = kitCalled();
   save(new Blob([buildKit(drawn || (await version(p, 'kit')), name, basic)], { type: 'text/plain' }), name + (basic ? '.bas' : '.asm'));
   $('kitnote').textContent = (fits ? '' : 'Saved as Steady, 48 wide: a Detailed picture needs 4K to itself. ') + (!drawn && STYLES[p.look.style].two ? `Saved in the ${STYLES[STYLES[p.look.style].calm].label} look, as this one needs two pictures. ` : '') + (basic ? `Paste it at the end of your program, and write  gosub show_${name}  where it should appear.` : `Include it, and write  jsr Show_${name}  just before your VSYNC.`);
 };
@@ -407,7 +459,7 @@ $('save').onclick = async () => {
   try { const pal = tv() === 'pal' ? ' (PAL)' : '', rom = await build(false); save(new Blob([rom], { type: 'application/octet-stream' }), fileName() + pal + '.bin'); unsaved = false; }
   catch (e) { say('The cartridge could not be made: ' + e.message, true); }
 };
-$('project').onclick = () => { save(packProject(list, read(CART)), fileName() + '.picturecart'); unsaved = false; };
+$('project').onclick = () => { save(packProject(list, read(CART), music), fileName() + '.picturecart'); unsaved = false; };
 $('png').onclick = async () => {
   // 160 x 192 stretched to the shape a television gives it
   const name = (onTitle ? 'title' : list[now].name) + '-atari.png', pic = onTitle ? theTitle() : await version(list[now]);

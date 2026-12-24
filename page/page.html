@@ -65,7 +65,7 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 .pad{display:grid;grid-template-columns:repeat(4,1fr) 1.6fr;gap:8px;margin-top:10px}.pad button{min-height:52px;padding:0;border-color:#7fa19d;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.pad .down{background:var(--top);color:var(--ink)}.pad .fire{border-color:#ff9d7a}
 dialog{border:0;border-radius:18px;padding:clamp(18px,3vw,28px);max-width:min(480px,calc(100vw - 32px));color:var(--ink)}dialog::backdrop{background:rgba(18,40,44,.7)}dialog .do{margin-top:8px}
 @media(prefers-reduced-motion:reduce){#flickbox{display:none}}
-input[type=text]{width:100%;min-height:44px;font:inherit;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input[type=text],input[type=number]{width:100%;min-height:44px;font:inherit;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 #tube{position:relative;aspect-ratio:160/112;background:#000;border-radius:10px;overflow:hidden}.set #tube canvas{position:absolute;inset:0;width:100%!important;height:100%!important;aspect-ratio:auto}.knobs .lit{background:var(--top);border-color:var(--top);color:var(--ink)}#size{font-weight:700;margin:0 0 4px}
 table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-top:1px solid var(--line);vertical-align:top}td:first-child{font-weight:700}
 </style>
@@ -148,6 +148,16 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <label><span>Order</span><select id="order"><option value="in">As arranged here</option><option value="shuffled">Shuffled</option></select></label>
 <label><span>Tune</span><select id="tune"><option value="">None</option></select></label></div>
 <p class="hint" id="tunenote" role="status"></p>
+<details class="fold" id="musicfold"><summary>Music all the way through</summary>
+<p class="hint">A recording that plays while the pictures change, from a sound file on this computer. The Atari plays it roughly, like a radio in the next room.</p>
+<div class="do small"><button type="button" id="addmusic">Choose a recording</button><button type="button" id="nomusic" hidden>Take it off</button><input type="file" id="musicfile" accept="audio/*" tabindex="-1" aria-label="A recording" hidden></div>
+<div id="musicbox" hidden><div class="row" style="margin-top:12px">
+<label><span>Cartridge size</span><select id="msize"><option value="128">128K, about half a minute</option><option value="256" selected>256K, about a minute</option><option value="512">512K, about two minutes</option></select></label>
+<label><span>Start at (seconds)</span><input type="number" id="mstart" min="0" step="1" value="0" inputmode="numeric"></label>
+<label><span>Best for</span><select id="mkind"><option value="band">A band or a song</option><option value="singing">One voice singing</option><option value="speech">Talking</option></select></label></div>
+<div class="do small"><button type="button" id="hear">Hear it as the Atari plays it</button></div>
+<audio id="heard" controls hidden style="width:100%;margin-top:10px"></audio></div>
+<p class="hint" id="musicnote" role="status" style="margin-top:10px"></p></details>
 <label class="check"><input type="checkbox" id="menu"> Options screen, to change the time, the order and what happens between pages with the joystick</label>
 <label class="check"><input type="checkbox" id="titled"> Start with a title</label>
 <div class="row" id="titlebox" hidden>
@@ -200,12 +210,15 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <p>A tune plays on the title, over and over, and once on the last page if that is a message card, which waits for it to finish. The console has two voices, so there is a tune and a bass. Photos are silent: a Detailed one leaves no room for a tune.</p>
 <p>Between pages, curtains can close over one and open on the next, in the colour of its frame. A page can also slide up out of the way, or a blind can come down over it. A Full screen picture has nothing to make curtains from, so it slides instead, or gets the blind.</p>
 <p>Shuffled shows every page once, then deals them again in a new order. With the options screen, whoever has the cartridge can choose the order, what happens between pages and the time each one stays. What you choose here is what it starts with. The screen takes one of the 16 places. If there is no title, hold the button for two seconds to reach it.</p>
+<h2>Music all the way through</h2>
+<p>Choose a recording and it plays from the moment the console is switched on, over and over, while the pages change. It is the sound itself and not notes, at 16 levels of loudness, 7,850 times a second. Use music you made, or have permission to share.</p>
+<p>Sound takes far more room than pictures, so the cartridge is 128K, 256K or 512K, and of a type called 3E. Stella plays it. Not every flash cartridge takes a 3E file, or one this size, so check yours. Every page is Detailed, 156 lines tall, and flickers. A title comes first, as a page like the others. There are no curtains, options screen or second versions, Colour cells becomes Photo, and it is for NTSC consoles only.</p>
 <h2>Finishing it later</h2>
-<p>Save to finish later gives you a <code>.picturecart</code> file with your photos and every setting in it. Add it here again to go on. The photos inside are at most 1024 pixels across, and anyone you give the file to can see them.</p>
+<p>Save to finish later gives you a <code>.picturecart</code> file with your photos, your music and every setting in it. Add it here again to go on. The photos inside are at most 1024 pixels across, and anyone you give the file to can see them.</p>
 <h2>A picture in your own game</h2>
 <p>Paste the file at the end of your batari Basic program, and add the <code>gosub</code> line it shows you where the picture should appear. In assembly, include it and call it with <code>jsr</code>. A whole-screen picture takes up to 2.4K of the cartridge, and a half-height one about half that. Set the height under This page, and choose PAL if your game is for PAL. Steady and Full screen pictures can do this. A Detailed one is saved as Steady, because it would need 4K to itself. Frames are left out, and captions stay.</p></div>
 <div><h2>Playing the cartridge</h2>
-<table><tr><td>On the title</td><td>The button or RESET starts</td></tr><tr><td>Left, right</td><td>The picture before or after</td></tr><tr><td>Button</td><td>Hold this picture, and press again to let it go</td></tr><tr><td>Up, or TV TYPE</td><td>Black and white, or colour</td></tr><tr><td>Down, or left difficulty</td><td>The second option on or off</td></tr><tr><td>RESET, or the button for two seconds</td><td>Back to the title, or to the first picture</td></tr><tr><td>SELECT, or any direction on the title</td><td>The options screen, if there is one. Up and down choose a line, left and right change it, and the button starts</td></tr></table>
+<table><tr><td>On the title</td><td>The button or RESET starts</td></tr><tr><td>Left, right</td><td>The picture before or after</td></tr><tr><td>Button</td><td>Hold this picture, and press again to let it go</td></tr><tr><td>Up, or TV TYPE</td><td>Black and white, or colour</td></tr><tr><td>Down, or left difficulty</td><td>The second option on or off</td></tr><tr><td>RESET, or the button for two seconds</td><td>Back to the title, or to the first picture</td></tr><tr><td>With music all the way through</td><td>Left, right, the button and RESET. RESET is the first page</td></tr><tr><td>SELECT, or any direction on the title</td><td>The options screen, if there is one. Up and down choose a line, left and right change it, and the button starts</td></tr></table>
 <p>You get a <code>.bin</code> file, 4K for each picture, title, options screen and extra version, and 8K for a picture in a four-tone or four-colour look, up to 64K. Open it in <a href="https://stella-emu.github.io/">Stella</a>, where the arrow keys and Space are the joystick and F1 and F2 are SELECT and RESET (with Fn on a Mac laptop), or copy it to a flash cartridge such as a Harmony.</p>
 <p>Consoles were made for the television system of the country they were sold in. Choose PAL for a console from Australia, New Zealand or most of Europe, and NTSC for one from the Americas or Japan. The colours, the shape of a dot and the timing all differ. A PAL console changes its picture 50 times a second instead of 60, so Detailed flickers a little more.</p>
 <h2>How it works</h2>
@@ -217,7 +230,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <dialog id="flash" aria-labelledby="flashhead"><h2 id="flashhead">This cartridge flashes</h2>
 <p>A Detailed picture flickers 25 or 30 times a second. So do the four-tone and four-colour looks, and on a Detailed picture they flicker 12 or 15 times a second. That can trouble people with photosensitive epilepsy or migraine.</p>
 <div class="do"><button type="button" class="go" id="calm">Play without flashing</button><button type="button" id="flashing">Play with flashing</button><button type="button" id="flashno">Cancel</button></div>
-<p class="hint" style="margin:12px 0 0">Without flashing, Detailed pictures play as Steady ones, 48 wide, and the looks that flicker become ones that do not. The cartridge you save does not change.</p></dialog>
+<p class="hint" id="calmnote" style="margin:12px 0 0">Without flashing, Detailed pictures play as Steady ones, 48 wide, and the looks that flicker become ones that do not. The cartridge you save does not change.</p></dialog>
 
 <footer class="band foot"><div class="in">
 <h2>Who made this</h2>

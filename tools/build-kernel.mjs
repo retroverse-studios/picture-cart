@@ -21,6 +21,13 @@ for (const kind of ['steady', 'wide', 'cells', 'full', 'sung', 'menu']) {
   if (at.Sign + 3 > 0xfe0) throw new Error('the shared part runs into the bank-switch addresses');
   out[kind] = { at, code: rom.toString('base64') };
 }
+// The one for a cartridge with music, the last 2K of it
+let music; {
+  const bin = path.join(tmp, 'music.bin'), sym = path.join(tmp, 'music.sym'), r = spawnSync('dasm', ['music.asm', '-f3', '-o' + bin, '-s' + sym], { cwd: 'src', encoding: 'utf8' }), at = {};
+  if (r.status !== 0 || fs.statSync(bin).size !== 2048) { console.error('music', r.stdout, r.stderr); process.exit(1); }
+  for (const l of fs.readFileSync(sym, 'utf8').split('\n')) { const m = l.match(/^(Count|Time|Length|Begin|Slices|Twins|Mounts)\s+f([0-9a-f]{3})/); if (m) at[m[1]] = parseInt(m[2], 16) & 0x7ff; }
+  music = { at, code: fs.readFileSync(bin).toString('base64') };
+}
 // The same programs as source, for putting a picture in another game (src/core/kit.js). The
 // part that has to stay within a page comes first, straight after the tables.
 const kit = {}, tidy = (t) => t.split('\n').map((l) => (/;(ASM|BASIC|TOP|BOTTOM)/.test(l) ? l.replace(/\s*;(ASM|BASIC|TOP|BOTTOM).*/, ' ;$1') : l.replace(/\s*;.*/, '')).replace(/^\s+/, ' ').replace(/^(\S+)\s+/, '$1 ').trimEnd()).filter(Boolean);
@@ -45,5 +52,6 @@ fs.rmSync(tmp, { recursive: true, force: true });
 fs.writeFileSync('src/core/kernels.js', `// Made by tools/build-kernel.mjs from src/*.asm. Do not edit by hand.
 export const KERNELS = ${JSON.stringify(out)};
 export const KIT = ${JSON.stringify(kit)};
+export const MUSIC = ${JSON.stringify(music)};
 `);
 console.log('wrote src/core/kernels.js:', Object.keys(out).join(', '));

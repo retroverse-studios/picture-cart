@@ -162,9 +162,16 @@ The web page does the layout, the frames and the words. The cartridge shows the 
 - **Ruled out:** Fine cells, from Film to Atari. It needs more bytes for each line than an ordinary cartridge can deliver.
 - [`test/four.test.mjs`](../test/four.test.mjs) has random dots in both, on both kinds of TV, and every change between pages.
 
-## Stage 14: music all the way through, tried
+## Stage 14: music all the way through
 
-A recording, played as 16 levels of volume about 7,850 times a second, the way Song to Atari's Recording does. A trial works in an emulator: the sound for each frame is copied to RAM while the beam is off, and played from there while a Detailed picture of 156 lines is drawn. It needs a cartridge of type 3E: 128K holds 30 seconds, 256K a minute and 512K two minutes, with 2K for each photo. It is not part of the page yet. Which sizes a flash cartridge takes is still to be found out.
+- **A recording, not notes.** The page reads a sound file and turns it into 16 levels of volume, about 7,850 a second, the way Song to Atari's Recording does. [`src/core/recording.js`](../src/core/recording.js) is a copy of that file. It is made for a band, a voice or talking, and can be heard on the page first.
+- **How it plays.** Every second line needs a level, and a Detailed picture leaves no time to fetch one from another part of the cartridge. So the levels for the lines of the picture are copied to RAM while the beam is off, and played from there. One copy of a photo is then enough, however long it stays.
+- **Cartridge type 3E,** 128K, 256K or 512K, in slices of 2K. A photo takes one, or two in a look with four tones. The program takes one. The rest is sound, about half a second to a slice: about 30, 63 or 129 seconds with five photos.
+- **What a page can be.** Detailed, 156 lines tall, with each two lines sharing their colours. Layouts, frames and captions work. A title or a message card is drawn in the same 96 dots, and a title is a page like the others. Colour cells does not fit in a slice and becomes Photo.
+- **What there is no room for.** Changes between pages, the options screen, shuffling, second versions and PAL. The page turns those settings off, and they come back when the music is taken away.
+- **The joystick.** Left and right, the button to hold a page, and RESET for the first page. The music goes on through all of them.
+- [`src/music.asm`](../src/music.asm) is the program and [`src/core/music.js`](../src/core/music.js) puts the cartridge together. [`test/music.test.mjs`](../test/music.test.mjs) checks every dot, every level and the time of each.
+- **To find out:** which of these sizes a Harmony, an UnoCart and other flash cartridges take.
 
 ## Stage 15: an idea
 

@@ -19,6 +19,7 @@ export const DEFAULTS = {
   colours: 'all',          // 'all'; or one hue, 0 (grey) to 15, numbered as on an NTSC console; or 'amber' or another of TINTS
   shrink: 'smooth',        // 'smooth' averages the photo behind each pixel; 'crisp' takes the colour at its centre
   dither: 'spread',        // 'spread' (error diffusion), 'pattern' (ordered) or 'none'
+  paired: false,           // true: each two lines share their colours, as a cartridge with music needs
   brightness: 0, contrast: 0, colour: 1, sharpen: 0.5, levels: true,
 };
 
@@ -38,8 +39,8 @@ function lab(r, g, b, out, i) {
 
 const LIGHTS = Object.fromEntries(Object.entries(PALETTES).map(([tv, list]) => [tv, list.map((c) => c.map((v) => LINEAR[v]))]));
 
-// Colour cells are always a Detailed picture, whatever the setting
-export const settled = (o) => (STYLES[o.style]?.cells && o.kind !== 'wide' ? { ...o, kind: 'wide' } : o);
+// Colour cells are always a Detailed picture, whatever the setting. With music every picture is, and there is no room for cells
+export const settled = (o) => (o.paired ? { ...o, kind: 'wide', style: STYLES[o.style]?.cells ? STYLES[o.style].calm : o.style } : STYLES[o.style]?.cells && o.kind !== 'wide' ? { ...o, kind: 'wide' } : o);
 // How many lines tall, and which part of the photo. A picture taller than it may be is cropped.
 export function frame(width, height, o) {
   const { wide, dot } = KINDS[o.kind], most = (fullShape(o.kind, o.tv) * LINES) / o.tall, shape = Math.max(most, { photo: width / height, square: 1 }[o.shape] ?? most);
@@ -159,7 +160,7 @@ export function convert(img, options = {}) {
   const twice = style.drawn ? 2 : 1, light = shrink(img, { ...f, wide: WIDE * twice, lines: f.lines * twice }, o.shrink === 'crisp');
   adjust(light, WIDE * twice, f.lines * twice, style.drawn ? { ...o, sharpen: 0 } : o);
   if (tint) dye(light, tint);
-  const pic = { kind: o.kind, tv: o.tv, wide: WIDE, ink: new Uint8Array(LINES), paper: new Uint8Array(LINES), bits: new Uint8Array(LINES * WIDE), lines: f.lines, top: ((LINES - f.lines) >> 1) & (style.cells ? ~1 : ~0) };   // cells: a pair of lines begins on an even one
+  const pic = { kind: o.kind, tv: o.tv, wide: WIDE, ink: new Uint8Array(LINES), paper: new Uint8Array(LINES), bits: new Uint8Array(LINES * WIDE), lines: f.lines, top: ((LINES - f.lines) >> 1) & (style.cells || o.paired ? ~1 : ~0) };   // cells: a pair of lines begins on an even one
   if (style.drawn) {
     const sides = [0, 1, 2].map((c) => Float32Array.from({ length: light.length / 3 }, (_, i) => encode(light[i * 3 + c]) * 255)), made = drawn(sides, WIDE, f.lines, { ...o, duty: KINDS[o.kind].duty });
     const lay = (from, to) => { to.bits.set(from.bits, pic.top * WIDE); for (let y = 0; y < f.lines; y++) to.ink[pic.top + y] = from.ink[y >> 1]; };
@@ -168,7 +169,7 @@ export function convert(img, options = {}) {
     if (made.cells) { pic.cells = new Uint8Array(LINES * 2); pic.cells.set(made.cells, pic.top * 2); }
     return pic;
   }
-  const pairs = pairsFor(o.colours, KINDS[o.kind].duty, o.tv), line = new Float32Array(WIDE * 3), plain = light.slice(), near = [0, 0, 0];
+  const pairs = pairsFor(o.colours, KINDS[o.kind].duty, o.tv), line = new Float32Array(WIDE * 3), plain = light.slice(), near = [0, 0, 0], both = o.paired && new Float32Array(WIDE * 6); let shared;
   for (let y = 0; y < f.lines; y++) {
     const row = y * WIDE * 3;
     for (let x = 0; x < WIDE; x++) {
@@ -179,7 +180,12 @@ export function convert(img, options = {}) {
       lab(near[0], near[1], near[2], line, x * 3);
       if (pairs.one) line[x * 3 + 1] = line[x * 3 + 2] = 0;
     }
-    const { p, q, P, Q } = bestPair(pairs, line, ROUGH[o.dither]), at = pic.top + y;
+    if (both && !(y & 1)) {                                // the colours that suit this line and the next together
+      both.set(line); both.set(line, WIDE * 3);
+      if (y + 1 < f.lines) for (let x = 0; x < WIDE; x++) { const i = row + (WIDE + x) * 3, to = (WIDE + x) * 3; lab(clamp(plain[i]), clamp(plain[i + 1]), clamp(plain[i + 2]), both, to); if (pairs.one) both[to + 1] = both[to + 2] = 0; }
+      shared = bestPair(pairs, both, ROUGH[o.dither]);
+    }
+    const { p, q, P, Q } = both ? shared : bestPair(pairs, line, ROUGH[o.dither]), at = pic.top + y;
     pic.paper[at] = p * 2; pic.ink[at] = q * 2;
     const d = Q.map((v, c) => v - P[c]), len = d.reduce((s, v) => s + v * v, 0), back = y & 1, on = pic.bits;
     const a = [0, 0, 0], b = [0, 0, 0]; lab(...P, a, 0); lab(...Q, b, 0);
