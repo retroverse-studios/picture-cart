@@ -38,6 +38,8 @@ function lab(r, g, b, out, i) {
 
 const LIGHTS = Object.fromEntries(Object.entries(PALETTES).map(([tv, list]) => [tv, list.map((c) => c.map((v) => LINEAR[v]))]));
 
+// Colour cells are always a Detailed picture, whatever the setting
+export const settled = (o) => (STYLES[o.style]?.cells && o.kind !== 'wide' ? { ...o, kind: 'wide' } : o);
 // How many lines tall, and which part of the photo. A picture taller than it may be is cropped.
 export function frame(width, height, o) {
   const { wide, dot } = KINDS[o.kind], most = (fullShape(o.kind, o.tv) * LINES) / o.tall, shape = Math.max(most, { photo: width / height, square: 1 }[o.shape] ?? most);
@@ -151,16 +153,19 @@ const CARRY = 0.25;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 
 export function convert(img, options = {}) {
-  const o = { ...DEFAULTS, ...options }, f = frame(img.width, img.height, o), WIDE = f.wide, style = STYLES[o.style] ?? STYLES.photo, tint = TINTS[o.colours];
+  const o = { ...settled({ ...DEFAULTS, ...options }) }, f = frame(img.width, img.height, o), WIDE = f.wide, style = STYLES[o.style] ?? STYLES.photo, tint = TINTS[o.colours];
   if (tint) o.colours = 'all'; if (o.style === 'flat') o.dither = 'none';
   // The drawn styles start from twice the size, and sharpen in their own way
   const twice = style.drawn ? 2 : 1, light = shrink(img, { ...f, wide: WIDE * twice, lines: f.lines * twice }, o.shrink === 'crisp');
   adjust(light, WIDE * twice, f.lines * twice, style.drawn ? { ...o, sharpen: 0 } : o);
   if (tint) dye(light, tint);
-  const pic = { kind: o.kind, tv: o.tv, wide: WIDE, ink: new Uint8Array(LINES), paper: new Uint8Array(LINES), bits: new Uint8Array(LINES * WIDE), lines: f.lines, top: (LINES - f.lines) >> 1 };
+  const pic = { kind: o.kind, tv: o.tv, wide: WIDE, ink: new Uint8Array(LINES), paper: new Uint8Array(LINES), bits: new Uint8Array(LINES * WIDE), lines: f.lines, top: ((LINES - f.lines) >> 1) & (style.cells ? ~1 : ~0) };   // cells: a pair of lines begins on an even one
   if (style.drawn) {
-    const sides = [0, 1, 2].map((c) => Float32Array.from({ length: light.length / 3 }, (_, i) => encode(light[i * 3 + c]) * 255)), made = drawn(sides, WIDE, f.lines, o);
-    pic.bits.set(made.bits, pic.top * WIDE); for (let y = 0; y < f.lines; y++) { pic.paper[pic.top + y] = made.paper[y >> 1]; pic.ink[pic.top + y] = made.ink[y >> 1]; }
+    const sides = [0, 1, 2].map((c) => Float32Array.from({ length: light.length / 3 }, (_, i) => encode(light[i * 3 + c]) * 255)), made = drawn(sides, WIDE, f.lines, { ...o, duty: KINDS[o.kind].duty });
+    const lay = (from, to) => { to.bits.set(from.bits, pic.top * WIDE); for (let y = 0; y < f.lines; y++) to.ink[pic.top + y] = from.ink[y >> 1]; };
+    lay(made, pic); for (let y = 0; y < f.lines; y++) pic.paper[pic.top + y] = made.paper[y >> 1];
+    if (made.twin) lay(made.twin, pic.twin = { ink: new Uint8Array(LINES), bits: new Uint8Array(LINES * WIDE) });
+    if (made.cells) { pic.cells = new Uint8Array(LINES * 2); pic.cells.set(made.cells, pic.top * 2); }
     return pic;
   }
   const pairs = pairsFor(o.colours, KINDS[o.kind].duty, o.tv), line = new Float32Array(WIDE * 3), plain = light.slice(), near = [0, 0, 0];

@@ -11,3 +11,9 @@ export function packWide(rom, at, pic) {
     }
   }
 }
+
+// The same for colour cells: the tables of colours are shared between the four (see src/cells.asm)
+export function packCells(rom, at, pic) {
+  packWide(rom, at, pic);
+  for (let y = 0; y < 192; y++) { const r = (y >> 1) * 4 + (y & 1); rom[at.PAPER + y] = (pic.cells[r] & 254) | (pic.paper[y] ? 1 : 0); rom[at.INK + y] = pic.cells[r + 2]; }
+}

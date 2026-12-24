@@ -28,11 +28,16 @@ try {
   }
   // The looks: a small picture of each, and a press uses it
   const styled = (id) => c.js(`document.querySelector('[data-style="${id}"]').click()`), hidden = (id) => c.js(`document.getElementById('${id}').parentElement.hidden`), small = () => c.js('[...document.querySelectorAll("#styles canvas")].map((e) => e.width < 2 ? "" : e.toDataURL())');
-  let six; for (let i = 0; i < 60 && !(six = await small()).every(Boolean); i++) await c.wait(100); assert.equal(new Set(six).size, 6, 'six small pictures, all different');
-  for (const id of ['flat', 'twotone', 'bold', 'edges', 'shaded']) {
+  let all; for (let i = 0; i < 60 && !(all = await small()).every(Boolean); i++) await c.wait(100); assert.equal(new Set(all).size, 10, 'ten small pictures, all different');
+  for (const id of ['flat', 'twotone', 'bold', 'edges', 'shaded', 'fourtone', 'fourown', 'fourcolours', 'cells']) {
     await styled(id); await c.idle(); const now = await c.js(shown); assert.notEqual(now, last, id + ' changes the picture'); last = now;
-    assert.equal(await hidden('ink'), ['flat', 'twotone'].includes(id)); assert.equal(await hidden('colours'), !['flat', 'twotone'].includes(id));
+    const own = ['flat', 'twotone', 'fourown', 'fourcolours', 'cells'].includes(id); assert.equal(await hidden('ink'), own); assert.equal(await hidden('colours'), !own); assert.equal(await c.js('document.getElementById("stylenote").textContent.includes("two places")'), /^four/.test(id));
   }
+  // Four tones take a second place, and turn round four frames on Detailed and two on Steady. Cells are always Detailed
+  const text = (id) => c.js(`document.getElementById('${id}').textContent`), frames = async () => { const seen = new Set(); await c.js('document.getElementById("flick").click()'); await c.wait(150); for (let i = 0; i < 80; i++) { seen.add(await c.js(shown)); await c.wait(9); } await c.js('document.getElementById("flick").click()'); return seen.size; };
+  assert.match(await text('size'), / 4K/); await styled('fourown'); await c.idle(); assert.match(await text('size'), / 8K/); assert.equal(await frames(), 4); assert.match(await text('flicks'), /15 times/);
+  await set('kind', 'steady'); assert.equal(await frames(), 2); assert.match(await text('flicks'), /30 times/);
+  await styled('cells'); await c.idle(); assert.deepEqual(await c.js('[document.getElementById("kind").value, document.getElementById("kind").disabled]'), ['wide', true]); assert.match(await text('size'), / 4K/); await styled('bold'); await c.idle(); assert.deepEqual(await c.js('[document.getElementById("kind").value, document.getElementById("kind").disabled]'), ['steady', false], 'and back to the type it was'); await set('kind', 'wide'); last = await c.js(shown);
   for (const [id, value] of [['ink', 'Yellow on blue'], ['ink', 'White on black']]) { await set(id, value); const now = await c.js(shown); assert.notEqual(now, last); last = now; }
   await styled('photo'); await c.idle(); await set('colours', 'amber'); last = await c.js(shown); await set('colours', 'all'); assert.notEqual(await c.js(shown), last, 'a dyed photo');
   await c.js('document.getElementById("negative").click()'); await c.idle(); last = await c.js(shown); await c.js('document.getElementById("negative").click()'); await c.idle(); assert.notEqual(await c.js(shown), last, 'a negative');

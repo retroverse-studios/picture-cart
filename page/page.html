@@ -58,7 +58,7 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 .foot{background:var(--ink);color:#d9ebe8;font-size:15px}.foot a{color:var(--top)}.foot p{max-width:84ch}.foot pre{white-space:pre-wrap;font-size:13px;max-height:300px;overflow:auto}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
 @media(max-width:880px){.two,.cols{grid-template-columns:minmax(0,1fr)}.set{position:static}}
 #slots{display:grid;grid-template-columns:repeat(auto-fill,72px);gap:8px;margin-top:12px}#slots button{padding:3px;min-height:0;border-color:var(--line);border-radius:10px}#slots button[aria-pressed=true]{border-color:var(--link);box-shadow:0 0 0 2px var(--link)}#slots canvas{display:block;width:100%;border-radius:6px}#capnote:empty{display:none}#capnote{margin:6px 0 0}
-#styles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}#styles button{display:block;padding:4px 4px 7px;min-height:0;border-color:var(--line);font-size:13px}@media(max-width:1100px){#styles{grid-template-columns:repeat(3,minmax(0,1fr))}}#styles button[aria-pressed=true]{border-color:var(--link);box-shadow:0 0 0 2px var(--link)}#styles canvas{display:block;width:100%;height:84px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:6px;image-rendering:pixelated}
+#styles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:12px}#styles button{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;padding:4px 4px 7px;min-height:0;border-color:var(--line);font-size:13px}@media(max-width:480px){#styles{grid-template-columns:repeat(3,minmax(0,1fr))}}#styles button[aria-pressed=true]{border-color:var(--link);box-shadow:0 0 0 2px var(--link)}#styles canvas{display:block;width:100%;height:84px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:6px;image-rendering:pixelated}
 #strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}#strip button{padding:3px;border-color:transparent;background:#000;border-radius:8px}#strip button[aria-pressed=true]{border-color:var(--top)}#strip canvas{border-radius:4px}
 .knobs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.knobs button{border-color:#7fa19d;color:#fff;font-size:14px;padding:0 14px}.set :focus-visible{outline-color:var(--top)}button:disabled{opacity:.4;cursor:default}
 .small{margin-top:10px}.small button{min-height:44px;font-size:15px}[hidden]{display:none!important}
@@ -99,6 +99,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <div class="do small"><button type="button" id="fill">Add a photo here</button><button type="button" id="borrow">Use the next page's photo</button><input type="file" id="cellfile" accept="image/*" multiple tabindex="-1" aria-label="Photos for this layout"></div>
 <p class="hint">Photos in a stack keep their own colours. Two side by side share two colours on each line, so choose ones that are alike, or one colour under Colours.</p></div>
 <div id="styles" role="group" aria-label="Looks for this page"></div><select id="style" hidden aria-label="Look"></select>
+<p class="hint" id="stylenote" role="status" style="margin-top:8px"></p>
 <div class="row" style="margin-top:12px">
 <label><span>Picture type</span><select id="kind"><option value="wide">Detailed (flickers)</option><option value="steady">Steady</option><option value="full">Full screen</option></select></label>
 <label><span>Fit</span><select id="shape"><option value="fill">Fill and crop</option><option value="stretch">Stretch to fill</option><option value="photo">The photo's shape</option><option value="square">Square</option></select></label>
@@ -180,13 +181,15 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <section class="band"><div class="in cols">
 <div><h2>The three types</h2>
 <p><b>Detailed</b> is 96 pixels wide, 60% of the screen. The console can only draw 48 of them at once, so it shows half the columns on one frame and half on the next. You see all of it, with some flicker, and dots look softer because each is lit half the time. If flashing could trouble anyone who will be watching, choose Steady.</p>
-<p><b>Steady</b> is 48 pixels wide and does not flicker. It is the best choice for a title screen, or for a tall, narrow crop.</p>
+<p><b>Steady</b> is 48 pixels wide and does not flicker, unless you choose a look with four tones or colours. It is the best choice for a title screen, or for a tall, narrow crop.</p>
 <p><b>Full screen</b> reaches every edge. Its 40 blocks are wide and one TV line tall, so it suits skies, sunsets and bold shapes more than faces.</p>
-<p>All three have up to 192 lines, and two colours of their own on every line.</p>
+<p>All three have up to 192 lines, and two colours of their own on every line. Some looks get more: see below.</p>
 <p>A television is wider than it is tall, and these are not all the same shape. Detailed over the whole height is a little taller than it is wide, and Steady is a tall strip. Set Height to Two thirds and Detailed is about the shape of a television. The photo is cropped to fit, unless you change Fit.</p>
 <h2>The looks</h2>
 <p>The small pictures under This page are your photo in each look. Press one to use it. Every page can have its own.</p>
 <p><b>Photo</b> mixes dots for the shades between. <b>Flat</b> leaves the dots out, and on Full screen it gives big plain blocks. <b>Two-tone</b> takes a light and a dark colour from the photo as it goes down the screen. <b>Bold</b> keeps the big shapes, <b>Edges</b> draws the outlines, and <b>Shaded</b> is dots like an old newspaper. Those three are in two colours that you choose.</p>
+<p><b>Four-tone</b> goes from one of your two colours to the other with two shades between. <b>Four-tone colour</b> does it in colours from the photo, and <b>Four colours</b> makes the whole picture from four, like a poster. The console has only two colours for a line, so each of these is two pictures shown in turn, and your eye adds them up. That takes two of the 16 places, and it flickers: on Steady and Full screen as much as Detailed does, and on Detailed twice as slowly, which is easier to see.</p>
+<p><b>Colour cells</b> has four colours of dots on every two lines, on black. The picture is cut into twelve columns, and every fourth one shares a colour. It suits one bright thing on a dark background. It is always Detailed and takes one place.</p>
 <p>Under Colours, a photo can be dyed amber, blue, green or rose, as old prints and films were, or kept to one of the console's own colours. Grey only is black and white. For more or less detail in a look, move Sharpness under Fine-tune it.</p>
 <h2>Getting a good picture</h2>
 <p>Pick a photo with one clear subject and zoom in on it. Drag the preview to move the photo. A line that crosses three strong colours has to give one up, so a plain background helps. On black, a subject that fills most of the width keeps more of its colours, and Steady shows it at full brightness.</p>
@@ -203,7 +206,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <p>Paste the file at the end of your batari Basic program, and add the <code>gosub</code> line it shows you where the picture should appear. In assembly, include it and call it with <code>jsr</code>. A whole-screen picture takes up to 2.4K of the cartridge, and a half-height one about half that. Set the height under This page, and choose PAL if your game is for PAL. Steady and Full screen pictures can do this. A Detailed one is saved as Steady, because it would need 4K to itself. Frames are left out, and captions stay.</p></div>
 <div><h2>Playing the cartridge</h2>
 <table><tr><td>On the title</td><td>The button or RESET starts</td></tr><tr><td>Left, right</td><td>The picture before or after</td></tr><tr><td>Button</td><td>Hold this picture, and press again to let it go</td></tr><tr><td>Up, or TV TYPE</td><td>Black and white, or colour</td></tr><tr><td>Down, or left difficulty</td><td>The second option on or off</td></tr><tr><td>RESET, or the button for two seconds</td><td>Back to the title, or to the first picture</td></tr><tr><td>SELECT, or any direction on the title</td><td>The options screen, if there is one. Up and down choose a line, left and right change it, and the button starts</td></tr></table>
-<p>You get a <code>.bin</code> file, 4K for each picture, title, options screen and extra version, up to 64K. Open it in <a href="https://stella-emu.github.io/">Stella</a>, where the arrow keys and Space are the joystick and F1 and F2 are SELECT and RESET (with Fn on a Mac laptop), or copy it to a flash cartridge such as a Harmony.</p>
+<p>You get a <code>.bin</code> file, 4K for each picture, title, options screen and extra version, and 8K for a picture in a four-tone or four-colour look, up to 64K. Open it in <a href="https://stella-emu.github.io/">Stella</a>, where the arrow keys and Space are the joystick and F1 and F2 are SELECT and RESET (with Fn on a Mac laptop), or copy it to a flash cartridge such as a Harmony.</p>
 <p>Consoles were made for the television system of the country they were sold in. Choose PAL for a console from Australia, New Zealand or most of Europe, and NTSC for one from the Americas or Japan. The colours, the shape of a dot and the timing all differ. A PAL console changes its picture 50 times a second instead of 60, so Detailed flickers a little more.</p>
 <h2>How it works</h2>
 <p>The console has no picture memory. A program feeds the TV line by line, as the beam moves. The page tries every pair of the console's colours on every line, and keeps the pair whose mixes come closest to your photo.</p>
@@ -212,9 +215,9 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 </div></section>
 
 <dialog id="flash" aria-labelledby="flashhead"><h2 id="flashhead">This cartridge flashes</h2>
-<p>A Detailed picture flickers 25 or 30 times a second. That can trouble people with photosensitive epilepsy or migraine.</p>
+<p>A Detailed picture flickers 25 or 30 times a second. So do the four-tone and four-colour looks, and on a Detailed picture they flicker 12 or 15 times a second. That can trouble people with photosensitive epilepsy or migraine.</p>
 <div class="do"><button type="button" class="go" id="calm">Play without flashing</button><button type="button" id="flashing">Play with flashing</button><button type="button" id="flashno">Cancel</button></div>
-<p class="hint" style="margin:12px 0 0">Without flashing, Detailed pictures play as Steady ones, 48 wide. The cartridge you save does not change.</p></dialog>
+<p class="hint" style="margin:12px 0 0">Without flashing, Detailed pictures play as Steady ones, 48 wide, and the looks that flicker become ones that do not. The cartridge you save does not change.</p></dialog>
 
 <footer class="band foot"><div class="in">
 <h2>Who made this</h2>

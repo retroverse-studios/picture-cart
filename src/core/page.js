@@ -2,8 +2,9 @@
 // caption under it. Photos are laid out first and converted as one picture. The mount and the
 // words are then drawn on the converted picture, so they stay sharp.
 import { KINDS, LINES } from './cart.js';
-import { convert, DEFAULTS, frame } from './convert.js';
+import { convert, DEFAULTS, frame, settled } from './convert.js';
 import { colourOn } from './palette.js';
+import { STYLES } from './styles.js';
 import { lettering, wrongLetter } from './title.js';
 
 export const PAGE = { ...DEFAULTS, layout: 'one', mount: 'none', mountColour: 'White', caption: '' };
@@ -33,7 +34,7 @@ export function cells(layout, wide, lines) {
 }
 
 // The caption in rows that fit, at most three, and how many lines of the screen they take
-const SPACE = 4;
+const SPACE = 4, between = (o) => (STYLES[o.style]?.cells ? 4 : 3);   // lines above the caption, and between its rows. In colour cells two lines go together
 function words(o) {
   const text = o.caption.toUpperCase().trim(), { wide } = KINDS[o.kind]; if (!text || wrongLetter(text)) return { rows: [], tall: 0 };
   const most = Math.floor((wide + 1) / 4), rows = [''];
@@ -45,20 +46,20 @@ function words(o) {
     }
   }
   const scale = o.kind === 'full' ? 4 : 2, kept = rows.slice(0, 3).filter(Boolean);
-  return { rows: kept, scale, tall: SPACE + kept.length * (5 * scale + 3) - 3 };
+  return { rows: kept, scale, between: between(o), tall: SPACE + kept.length * (5 * scale + between(o)) - between(o) };
 }
 
 // Where everything goes: the most lines the photos may take, and where they start
 function plan(o) {
-  const bar = BARS[o.mount], { tall, rows, scale } = words(o), under = tall + (tall ? Math.max(bar, SPACE) : bar);
-  return { bar, under, rows, scale, tall, room: (bar || tall ? LINES - bar - under : LINES) & ~1 };
+  const bar = BARS[o.mount], { tall, rows, scale, between } = words(o), under = tall + (tall ? Math.max(bar, SPACE) : bar);
+  return { bar, under, rows, scale, between, tall, even: !!STYLES[o.style]?.cells, room: (bar || tall ? LINES - bar - under : LINES) & ~1 };
 }
-const start = ({ bar, room, under }, lines, mounted) => (mounted ? bar + ((room - lines) >> 1) : (LINES - lines - under) >> 1);
+const start = ({ bar, room, under, even }, lines, mounted) => (mounted ? bar + ((room - lines) >> 1) : (LINES - lines - under) >> 1) & (even ? ~1 : ~0);
 
 // How the photos of a page lie: like convert.js's `frame`, with `top`, the first line. A page with
 // several fills the room there is.
 export function pageFrame(width, height, options) {
-  const o = { ...PAGE, ...options }, p = plan(o), alone = o.layout === 'one';
+  const o = settled({ ...PAGE, ...options }), p = plan(o), alone = o.layout === 'one';
   const f = frame(width, height, { ...o, tall: Math.min(o.tall, p.room), ...(!alone && { shape: 'stretch', zoom: 1 }) });
   return { ...f, top: start(p, f.lines, p.bar) };
 }
@@ -66,19 +67,25 @@ export function pageFrame(width, height, options) {
 // img: the photo, or the sheet of photos if the layout has more than one.
 // mono: a black and white version of the page, mount and all.
 export function makePage(img, options, mono = false) {
-  const o = { ...PAGE, ...options }, alone = o.layout === 'one', p = plan(o), grey = (c) => (mono ? c & 14 : c);
+  const o = settled({ ...PAGE, ...options }), alone = o.layout === 'one', p = plan(o), grey = (c) => (mono ? c & 14 : c);
   const made = convert(img, { ...o, tall: Math.min(o.tall, p.room), ...(mono && { colours: 0 }), ...(!alone && { shape: 'stretch', zoom: 1, x: 0.5, y: 0.5 }) });
   if (alone && !p.bar && !p.rows.length) return made;
-  const { wide, lines } = made, mount = p.bar ? grey(colourOn(o.tv, MOUNTS[o.mountColour] ?? 14)) : 0, top = start(p, lines, p.bar);
+  const one = dress(made, o, p, grey); if (!made.twin) return one;
+  const { ink, bits } = dress({ ...made, ...made.twin }, o, p, grey); return { ...one, twin: { ink, bits } };
+}
+// Puts the mount, the lines between photos and the caption on a picture, or on one of two that take turns
+function dress(made, o, p, grey) {
+  const alone = o.layout === 'one', { wide, lines } = made, mount = p.bar ? grey(colourOn(o.tv, MOUNTS[o.mountColour] ?? 14)) : 0, top = start(p, lines, p.bar);
   const pic = { ...made, top, ink: new Uint8Array(LINES).fill(mount), paper: new Uint8Array(LINES).fill(mount), bits: new Uint8Array(LINES * wide), ...(p.bar && o.kind !== 'full' && { mount }) };
   pic.ink.set(made.ink.subarray(made.top, made.top + lines), top); pic.paper.set(made.paper.subarray(made.top, made.top + lines), top);
   pic.bits.set(made.bits.subarray(made.top * wide, (made.top + lines) * wide), top * wide);
+  if (made.cells) { pic.cells = new Uint8Array(LINES * 2); pic.cells.set(made.cells.subarray(made.top * 2, (made.top + lines) * 2), top * 2); }
   if (!alone) {
     const at = cells(o.layout, wide, lines), used = (x, y) => at.some((c) => x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h), split = wide / 2;
     for (let y = 0; y < lines; y++) {
       const row = top + y, inside = Array.from({ length: wide }, (_, x) => used(x, y));
       if (!inside.includes(true)) { pic.ink[row] = pic.paper[row] = mount; pic.bits.fill(0, row * wide, (row + 1) * wide); continue; }   // between two photos: the mount shows
-      const dark = (pic.ink[row] & 14) < (pic.paper[row] & 14) ? 1 : 0;   // side by side there is no third colour to spare, so the line between is the darker of the two
+      const dark = !made.cells && (pic.ink[row] & 14) < (pic.paper[row] & 14) ? 1 : 0;   // side by side there is no third colour to spare, so the line between is the darker of the two
       const divided = at.some((c) => c.x === split && y >= c.y && y < c.y + c.h) || at.some((c) => c.x + c.w === split && y >= c.y && y < c.y + c.h);
       for (let x = 0; x < wide; x++) if (!inside[x] || (divided && (x === split || (x === split - 1 && wide > 48)))) pic.bits[row * wide + x] = dark;
     }
@@ -89,8 +96,8 @@ export function makePage(img, options, mono = false) {
   if (plate) pic.paper.fill(0, y - 2, y + p.tall - SPACE + 2), pic.ink.fill(0, y - 2, y + p.tall - SPACE + 2);
   for (const text of p.rows) {
     const letters = lettering(text), left = (wide - letters[0].length) >> 1;
-    for (let k = 0; k < 5 * p.scale; k++, y++) { pic.ink[y] = light; [...letters[Math.floor(k / p.scale)]].forEach((c, x) => { if (c === '#') pic.bits[y * wide + left + x] = 1; }); }
-    y += 3;
+    for (let k = 0; k < 5 * p.scale; k++, y++) { pic.ink[y] = light; if (pic.cells) pic.cells.fill(light, (y >> 1) * 4, (y >> 1) * 4 + 4); [...letters[Math.floor(k / p.scale)]].forEach((c, x) => { if (c === '#') pic.bits[y * wide + left + x] = 1; }); }
+    y += p.between;
   }
   return pic;
 }

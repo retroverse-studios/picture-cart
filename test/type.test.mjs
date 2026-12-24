@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { buildCart, KINDS, LINES } from '../src/core/cart.js';
 import { TUNE_NAMES } from '../src/core/tune.js';
-import { noise } from './pictures.mjs';
+import { cells, noise, twins } from './pictures.mjs';
 
 const unwrap = (m) => m.default ?? m, Detector = unwrap(createRequire(import.meta.url)('6502.ts/lib/machine/stella/cartridge/CartridgeDetector'));
 const kinds = Object.keys(KINDS), blank = (kind, colour) => ({ kind, wide: KINDS[kind].wide, ink: new Uint8Array(LINES).fill(colour), paper: new Uint8Array(LINES).fill(colour), bits: new Uint8Array(LINES * KINDS[kind].wide) });
@@ -25,9 +25,17 @@ for (const n of [1, 2, 4, 8, 16]) {
     for (const t of [[0x85, 0x3f], [0x8d, 0xe0, 0x1f], [0xad, 0xe5, 0xff], [0xad, 0x40, 0x08], [0x85, 0x3e, 0xa9, 0]]) carts.push([n, `trap ${k} ${t}`, fill(() => trap(k, t))]);
   }
 }
+// The looks that need more of a cartridge. A twin takes a bank, so there are half as many pictures
+const four = (c, mount = 0) => { const v = [c].flat(); return { ...blank('wide', 0), paper: new Uint8Array(LINES).fill(mount), cells: Uint8Array.from({ length: LINES * 2 }, (_, i) => v[((i >> 2) * 2 + (i & 1)) % v.length] & 254), mount }; };
+for (const n of [1, 2, 4, 8, 16]) {
+  const fill = (f, many = n) => buildCart(Array.from({ length: many }, (_, i) => f(i)));
+  for (let s = 0; s < 3; s++) carts.push([n, 'cells ' + s, fill((i) => cells(i + s * 20 + 1, 'ntsc', s * 66))]);
+  for (const [c, mount] of [[0, 0], [14, 0], [0, 14], [[0x2c, 0, 8], 14], [[0x2c, 0xc0, 2], 66], [[0x84, 0x3e], 14]]) carts.push([n, `plain cells ${c} ${mount}`, fill(() => four(c, mount))]);
+  if (n > 1) for (const k of kinds) { carts.push([n, 'twin ' + k, fill((i) => twins(k, i + 1), n / 2)]); carts.push([n, 'plain twin ' + k, fill(() => ({ ...blank(k, 0), twin: { ink: new Uint8Array(LINES), bits: new Uint8Array(LINES * KINDS[k].wide) } }), n / 2)]); }
+}
 for (const tune of TUNE_NAMES) for (const tv of ['ntsc', 'pal']) for (const n of [2, 4, 16]) carts.push([n, `${tune} ${tv}`, buildCart(Array.from({ length: n - 1 }, (_, i) => ({ ...noise('full', i + 1), tv, ...(i === n - 2 && { tune }) })), { tv, title: { ...noise('full', 99), tv, tune } })]);
 
-test('6502.ts recognises every cartridge', () => { for (const [n, name, rom] of carts) assert.ok(new Detector().detectCartridgeType(rom).includes(TYPES[n][0]), `${n} pictures, ${name}`); });
+test('6502.ts recognises every cartridge', (t) => { t.diagnostic(carts.length + ' cartridges'); for (const [n, name, rom] of carts) assert.ok(new Detector().detectCartridgeType(rom).includes(TYPES[n][0]), `${n} pictures, ${name}`); });
 const stella = spawnSync('stella', ['-help'], { timeout: 10000 }).status === 0;
 test('Stella recognises every cartridge', { skip: !stella && 'Stella is not installed' }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'picture-cart-')), queue = [...carts.entries()], bad = [];

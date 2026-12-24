@@ -1,6 +1,6 @@
 // The web page: a list of the album's pages, each a layout of photos or a message card, the
 // preview, and the files it saves.
-import { banksFor, buildCart, scanlines, screen, sizeFor, KINDS, LINES, MOST } from './core/cart.js';
+import { banksFor, buildCart, scanlines, screen, sizeFor, turns, KINDS, LINES, MOST } from './core/cart.js';
 import { cells, greyed, MOUNTS, PAGE, pageFrame, photosIn } from './core/page.js';
 import { example } from './core/example.js';
 import { PALETTE, TVS } from './core/palette.js';
@@ -61,7 +61,9 @@ const paint = (canvas, pic, half) => { const g = canvas.getContext('2d'); if (pi
 const tv = () => $('system').value, shape = () => (160 * TVS[tv()].pixel) / LINES;
 
 // --- laying out photos ---
-const several = (p) => photosIn(p.look.layout) > 1, flickers = (p) => !p.card && KINDS[p.look.kind].duty < 1;
+const several = (p) => photosIn(p.look.layout) > 1, flickers = (p) => !p.card && (KINDS[p.look.kind].duty < 1 || !!STYLES[p.look.style].two);
+// What stands in for a look where nothing may flicker
+const calmed = ({ look: { kind, style } }) => ({ kind: kind === 'wide' ? 'steady' : kind, style: STYLES[style].calm ?? style });
 // The part of a photo that shows in a space `shape` times as wide as it is tall
 function crop({ canvas: { width, height }, zoom, x, y }, shape, stretch) {
   let w = width, h = height; if (!stretch) { h = width / shape; if (h > height) { h = height; w = height * shape; } } w /= zoom; h /= zoom;
@@ -91,11 +93,11 @@ function drawing(p, extra, mono) { const o = { ...p.look, tv: tv(), ...extra }; 
 // A version of a page for the cartridge: plain, mono, steady (without the flicker) or lines. Or
 // kit, for somebody's own game: with no mount, which would need the cartridge's own program.
 function version(p, name = 'plain') {
-  if (name.startsWith('look-')) return (p.made[name] ??= drawing(p, { style: name.slice(5) }));
-  const dark = (of) => version(p, of).then(scanlines), wide = p.look.kind === 'wide';
+  if (name.startsWith('look-')) return (p.made[name] ??= drawing(p, { style: name.slice(5), ...(STYLES[name.slice(5)].cells && { kind: 'wide' }) }));
+  const dark = (of) => version(p, of).then(scanlines), lively = flickers(p);
   if (p.card) return (p.made[name] ??= /Lines$|^lines/.test(name) ? dark(/Mono/.test(name) ? 'mono' : 'plain') : Promise.resolve(/ono$/.test(name) ? greyed(cardPicture(p.card)) : cardPicture(p.card)));
   const turn = (extra, mono) => drawing(p, extra, mono);
-  return (p.made[name] ??= { plain: () => turn({}), mono: () => turn({}, true), steady: () => (wide ? turn({ kind: 'steady' }) : version(p)), steadyMono: () => (wide ? turn({ kind: 'steady' }, true) : version(p, 'mono')), kit: () => turn({ mount: 'none', ...(wide && { kind: 'steady' }) }),
+  return (p.made[name] ??= { plain: () => turn({}), mono: () => turn({}, true), steady: () => (lively ? turn(calmed(p)) : version(p)), steadyMono: () => (lively ? turn(calmed(p), true) : version(p, 'mono')), kit: () => turn({ mount: 'none', ...(lively && calmed(p)) }),
     lines: () => dark('plain'), linesMono: () => dark('mono'), steadyLines: () => dark('steady'), steadyLinesMono: () => dark('steadyMono') }[name]());
 }
 // Brings p.pic up to date. While it works, more changes only mean one more go at the end.
@@ -114,9 +116,9 @@ let pause = 0, drawnFor = null;
 function samples() {
   const p = list[now]; clearTimeout(pause); if (onTitle || p.card || drawnFor === p.made) return;
   pause = setTimeout(async () => {
-    const { made } = p, { left, dot, wide } = KINDS[p.look.kind], here = () => !onTitle && list[now] === p && p.made === made; if (p.busy) await p.busy; if (!here()) return; drawnFor = made;
+    const { made } = p, here = () => !onTitle && list[now] === p && p.made === made; if (p.busy) await p.busy; if (!here()) return; drawnFor = made;
     await Promise.all([...$('styles').children].map(async (b) => {
-      const { style } = b.dataset; let pic; try { pic = await (style === p.look.style ? version(p) : version(p, 'look-' + style)); } catch { return; } if (!here()) return;
+      const { style } = b.dataset, { left, dot, wide } = KINDS[STYLES[style].cells ? 'wide' : p.look.kind]; let pic; try { pic = await (style === p.look.style ? version(p) : version(p, 'look-' + style)); } catch { return; } if (!here()) return;
       const whole = document.createElement('canvas'), c = b.firstChild, g = c.getContext('2d'), W = wide * dot; whole.width = 160; whole.height = LINES; paint(whole, pic); c.height = 168; c.width = Math.round((168 * W * TVS[tv()].pixel) / LINES); g.imageSmoothingEnabled = false; g.drawImage(whole, left, 0, W, LINES, 0, 0, c.width, c.height);
     }));
   }, 250);
@@ -127,7 +129,9 @@ function shown(p) { const n = list.indexOf(p) + ($('titled').checked ? 1 : 0); p
 const options = () => ({ menu: $('menu').checked && (list.length > 1 || $('titled').checked), title: $('titled').checked, mono: $('mono').checked, other: $('other').value });
 const theTitle = () => { const { menu, mono, other } = options(); return titlePicture({ tv: tv(), lines: [$('t1').value, $('t2').value], look: $('tlook').value, behind: $('tbehind').checked,
   small: [$('t3').value, ...($('thints').checked ? [menu && 'LEFT MENU', mono && 'UP B-W', other && 'DOWN ' + { lines: 'LINES', steady: 'STILL' }[other]].filter(Boolean).slice(0, 2) : [])] }); };
-const banks = () => banksFor(list.length, options());
+// How many pictures, versions included, have a second one to take turns with. The still versions have none
+const twins = (list) => { const { mono, other } = options(); return list.filter((p) => !p.card && STYLES[p.look.style].two).length * (mono ? 2 : 1) * (other === 'lines' ? 2 : 1); };
+const banks = (over = {}, pages = list) => banksFor(pages.length, { ...options(), twins: twins(pages), ...over });
 // calm: with a Steady picture in place of each one that flickers
 async function cartridge(calm) {
   const { title, menu, mono, other } = options(), calmer = { plain: 'steady', mono: 'steadyMono', lines: 'steadyLines', linesMono: 'steadyLinesMono' }, of = (name) => Promise.all(list.map((p) => version(p, (calm && calmer[name]) || name)));
@@ -144,11 +148,11 @@ function show() {
   if (seen) $('kitsize').textContent = `This one takes up to ${kitSize(seen, $('language').value === 'basic', KIT_KINDS.includes(seen.kind) ? seen.kind : 'steady').toLocaleString('en')} bytes of the cartridge. A shorter picture takes less.`;
   $('look').hidden = $('area').hidden = onTitle || !!p.card; $('cardlook').hidden = onTitle || !p.card; $('remove').disabled = onTitle;
   document.documentElement.style.setProperty('--shape', shape());
-  paint($('tv'), seen); paint($('small'), seen); $('flicks').textContent = `Show the flicker (flashing, ${TVS[tv()].frames / 2} times a second)`;
+  paint($('tv'), seen); paint($('small'), seen); $('flicks').textContent = `Show the flicker (flashing, ${Math.round(TVS[tv()].frames / (seen ? Math.max(2, turns(seen)) : 2))} times a second)`;
   if (onTitle || p.card) { halves = null; $('flickbox').hidden = true; if (onTitle) paint($('strip').children[0].firstChild, seen); $('note').textContent = $('smallnote').textContent = onTitle ? 'The title.' : 'A message card.'; $('tv').style.cursor = $('tv').style.touchAction = ''; return; }
   const f = lie(p), one = f.at[p.chosen], photo = p.photos[p.chosen];
   $('flickbox').hidden = !flickers(p);
-  halves = seen && flickers(p) && $('flick').checked ? [0, 1].map((h) => new ImageData(screen(seen, h), 160, LINES)) : null;
+  halves = seen && flickers(p) && $('flick').checked ? Array.from({ length: turns(seen) }, (_, h) => new ImageData(screen(seen, h), 160, LINES)) : null;
   if (halves) requestAnimationFrame(flicker);
   for (const e of document.querySelectorAll('input[type=range]')) { const o = e.parentElement.querySelector('output'), v = e.id === 'zoom' ? Number(e.value).toFixed(1) + '×' : Math.round(e.value * 100) + '%'; if (o) o.value = v; e.setAttribute('aria-valuetext', v); }
   // The part of the photo in use, lying over what the console makes of it
@@ -162,7 +166,8 @@ function show() {
   $('zoom').disabled = !photo; $('x').disabled = !free[0]; $('y').disabled = !free[1];
   const bad = wrongLetter(p.look.caption); $('capnote').textContent = bad ? `The caption can't draw ${bad}, so it is left out.` : '';
   $('mountColour').disabled = p.look.mount === 'none';
-  const style = STYLES[p.look.style]; $('colours').parentElement.hidden = !!style.inked; $('ink').parentElement.hidden = !style.inked; $('dither').disabled = p.look.style !== 'photo';
+  const style = STYLES[p.look.style]; $('colours').parentElement.hidden = !!style.inked; $('ink').parentElement.hidden = !style.inked; $('dither').disabled = p.look.style !== 'photo'; $('kind').disabled = !!style.cells;
+  $('stylenote').textContent = style.two ? `This look is two pictures shown in turn, so it takes two places on the cartridge. ${p.look.kind === 'wide' ? 'On Detailed it flickers twice as slowly as other looks, which is easier to see. Steady or Full screen is calmer.' : 'It flickers, as Detailed does.'}` : style.cells ? 'Colour cells is always a Detailed picture. It suits one bright thing on a dark background.' : '';
   for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.style === p.look.style); samples();
   $('note').textContent = `${own ? (several(p) ? 'A page of ' + photosIn(p.look.layout) + '.' : p.name + '.') : 'An example: Earthrise, by NASA. Slide the handle to compare it with the photo.'} ${f.wide} × ${f.lines} pixels.${own && (free[0] || free[1]) ? ' Drag a photo to move it.' : ''}`;
   $('smallnote').textContent = own ? p.name : 'An example';
@@ -175,8 +180,8 @@ function flicker(t) {
   let half = 0, turned = t;                                // takes turns even when the browser draws fewer frames than the console
   const g = $('tv').getContext('2d'), step = (t) => {
     if (!halves) { ticking = false; return; }
-    if (t - turned > 750 / TVS[tv()].frames) { half ^= 1; turned = t; }
-    g.putImageData(halves[half], 0, 0); requestAnimationFrame(step);
+    if (t - turned > 750 / TVS[tv()].frames) { half++; turned = t; }
+    g.putImageData(halves[half % halves.length], 0, 0); requestAnimationFrame(step);
   };
   step(t);
 }
@@ -247,14 +252,17 @@ let making = false;                                        // a cartridge is bei
 function sizes() {
   $('kitname').placeholder = kitName(onTitle ? 'title' : list[now].name);
   const n = banks(), fits = n <= MOST, bad = [...($('titled').checked ? ['t1', 't2', 't3'].map((id) => $(id).value) : []), ...list.flatMap((p) => (p.card ? [p.card.c1, p.card.c2, p.card.c3, p.card.c4] : []))].map(wrongLetter).find(Boolean);
-  $('size').textContent = bad ? `A title or message card can't draw ${bad}. They have letters, numbers and - . ! ' / + & ? :` : fits ? `${list.length === 1 ? 'One page' : list.length + ' pages'}, a ${sizeFor(n).banks * 4}K cartridge.` : `That needs ${n} banks and a cartridge has ${MOST}. Take out ${list.length > 1 ? 'some pages or ' : ''}an option.`;
+  $('size').textContent = bad ? `A title or message card can't draw ${bad}. They have letters, numbers and - . ! ' / + & ? :` : fits ? `${list.length === 1 ? 'One page' : list.length + ' pages'}, a ${sizeFor(n).banks * 4}K cartridge.` : `That needs ${n} banks and a cartridge has ${MOST}. Take out ${list.length > 1 ? 'some pages or ' : ''}an option${twins(list) ? ', or use fewer four-tone and four-colour looks, which take two each' : ''}.`;
   $('size').classList.toggle('bad', !fits || !!bad); $('save').disabled = $('play').disabled = making || !fits || !!bad; $('project').disabled = !!sample();
 }
 function changed() {
   const p = list[now]; if (onTitle || p.card) return;
-  const { zoom, x, y, ...look } = read(), photo = p.photos[p.chosen]; p.look = look; if (photo) Object.assign(photo, { zoom, x, y });
+  const { zoom, x, y, ...look } = read(), photo = p.photos[p.chosen], before = STYLES[p.look.style].two, were = STYLES[p.look.style].cells, are = STYLES[look.style].cells;
+  if (are) { if (!were) p.before = look.kind; look.kind = 'wide'; } else if (were && p.before) look.kind = p.before;   // cells are always Detailed. Another look goes back to the type from before
+  if ($('kind').value !== look.kind) $('kind').value = look.kind;
+  p.look = look; if (photo) Object.assign(photo, { zoom, x, y });
   if (!several(p) && !p.photos[0]) { const i = p.photos.findIndex(Boolean); p.photos[0] = p.photos[i]; p.photos[i] = undefined; }   // a page of one shows the first photo there is
-  p.chosen = Math.min(p.chosen, photosIn(look.layout) - 1); p.changed = true; touched(); if (!p.photos[p.chosen] || p.photos[p.chosen] !== photo) write(place(p.photos[p.chosen]), PLACE); show(); redo(p);
+  p.chosen = Math.min(p.chosen, photosIn(look.layout) - 1); p.changed = true; touched(); if (!p.photos[p.chosen] || p.photos[p.chosen] !== photo) write(place(p.photos[p.chosen]), PLACE); if (STYLES[look.style].two !== before) sizes(); show(); redo(p);
 }
 for (const id of CARD) $(id).addEventListener('input', () => { const p = list[now]; if (!p.card) return; p.card = read(CARD); touched(); sizes(); if (![p.card.c1, p.card.c2, p.card.c3, p.card.c4].some(wrongLetter)) redo(p); });
 
@@ -278,7 +286,7 @@ async function open(files) {
           if (!room()) { left++; continue; }
           if (p.card) { const c = allowed(p.card, CARD, { c1: '', c2: '', c3: '', c4: '', clook: 'Sunset', cbehind: false }); for (const k of CARD.slice(0, 4)) c[k] = c[k].slice(0, 10); add(Object.assign(newCard(c), { last: p.last && !list.some((q) => q.last) })); continue; }
           const photos = []; for (const f of p.photos) photos.push(f ? newPhoto(f.name, await photoFrom(f.blob), allowed(place(f), PLACE, place())) : undefined);
-          const { zoom, x, y, ...look } = allowed(p.look, KEYS, PAGE); look.caption = look.caption.slice(0, 40); if (photosIn(look.layout) === 1 && !photos[0]) throw new Error('no photo'); add(newPage(photos, look));
+          const { zoom, x, y, ...look } = allowed(p.look, KEYS, PAGE); look.caption = look.caption.slice(0, 40); if (STYLES[look.style].cells) look.kind = 'wide'; if (photosIn(look.layout) === 1 && !photos[0]) throw new Error('no photo'); add(newPage(photos, look));
         }
         if (fresh) { write(allowed(cart, CART, read(CART)), CART); boxes(); now = 0; } else notes.push(`The pages in ${file.name} were added to yours.`);
       } catch { bad.push(`This page could not open ${file.name} as a saved project.`); }
@@ -317,10 +325,10 @@ $('occasion').addEventListener('input', () => { boxes(true); $('omsg').textConte
 const tell = (text, bad) => { $('omsg').textContent = text; $('omsg').classList.toggle('bad', !!bad); };
 $('dress').onclick = () => {
   const id = $('occasion').value, got = occasion(id, $('onumber').value, $('oname').value); if (got.problem) { tell(got.problem, true); return; }
-  const before = { list: [...list], now, onTitle, looks: list.map((p) => p.look), cart: read(CART) }, max = (n, title) => banksFor(n, { ...options(), title }) <= MOST;
+  const before = { list: [...list], now, onTitle, looks: list.map((p) => p.look), cart: read(CART) }, max = (more, title) => banks({ title }, more ? [...list, { card: true }] : list) <= MOST;
   list = list.filter((p) => !p.last);                      // the card of the occasion before
   if (!list.length) { list = before.list; tell('Add some photos first.', true); return; }
-  const title = max(list.length, true), card = max(list.length + 1, title);
+  const title = max(false, true), card = max(true, title);
   for (const p of list) if (!p.card) { p.look = { ...p.look, ...got.frame }; redo(p); }
   if (card) list.push(Object.assign(newCard(got.card), { last: true }));
   write({ ...got.title, ...got.cart, titled: title }, [...Object.keys(got.title), ...Object.keys(got.cart), 'titled']);
@@ -392,7 +400,7 @@ $('language').addEventListener('input', () => show());
 $('kit').onclick = async () => {
   const p = list[now], drawn = onTitle ? theTitle() : p.card && (await version(p)), fits = !!drawn || KIT_KINDS.includes(p.look.kind), basic = $('language').value === 'basic', name = kitCalled();
   save(new Blob([buildKit(drawn || (await version(p, 'kit')), name, basic)], { type: 'text/plain' }), name + (basic ? '.bas' : '.asm'));
-  $('kitnote').textContent = (fits ? '' : 'Saved as Steady, 48 wide: a Detailed picture needs 4K to itself. ') + (basic ? `Paste it at the end of your program, and write  gosub show_${name}  where it should appear.` : `Include it, and write  jsr Show_${name}  just before your VSYNC.`);
+  $('kitnote').textContent = (fits ? '' : 'Saved as Steady, 48 wide: a Detailed picture needs 4K to itself. ') + (!drawn && STYLES[p.look.style].two ? `Saved in the ${STYLES[STYLES[p.look.style].calm].label} look, as this one needs two pictures. ` : '') + (basic ? `Paste it at the end of your program, and write  gosub show_${name}  where it should appear.` : `Include it, and write  jsr Show_${name}  just before your VSYNC.`);
 };
 const fileName = () => (list.length > 1 ? 'pictures' : list[0].name.replace(/[/\\:]/g, '-'));
 $('save').onclick = async () => {

@@ -162,6 +162,7 @@ Enter   ldy pair        ; 57
         STEP
         PICK
         COVER 1
+        TURNS 1
         ACROSS
         DRAW
         STATIC

@@ -159,3 +159,15 @@ Five looks went in first, because they need no change to the cartridge: Flat, Tw
 ### 24. A tall, narrow Earth
 
 He asked why the example on the page was so tall and narrow. It was not the photo. The example was set to Steady, which is 48 of the 160 dots across a screen and all of its height. It now opens as Detailed, the middle 60% of the screen, in the Flat look.
+
+### 25. Four tones, and cells
+
+"Let's get all the artistic looks first, then the music." So the last four came next: Four-tone, Four-tone colour, Four colours and Colour cells.
+
+The first three are two pictures shown in turn, in two banks. The part of the program every bank shares had nine bytes left, too few to choose between two. The choice went in with the curtains instead, where every type of picture had room. Any other picture takes turns with itself.
+
+Colour cells needed a program of its own. Its four colours for each two lines fit where a Detailed picture has two for each line, so no table moved. The program did not fit so easily: it is spread over the 14 gaps between the tables, and one piece fills 63 bytes of its 64. It had no room for the colour of a frame either. The console ignores the lowest bit of every colour, so that bit now says which lines belong to the frame. Every dot was right the first time it ran.
+
+Drawn from two paintings, Four-tone colour looked closer to them than the page's first way of doing it. Four colours made the sun darker than the sky round it, because brown and pink happened to add up well. It now has to keep dark and light in order.
+
+A test found that the page did not say an 8K cartridge was needed when a look took a second place.

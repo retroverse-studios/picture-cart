@@ -87,9 +87,27 @@ Brief   ldy way         ; and straight back from it
 .stay   rts
         ENDM
 
+; A picture in four tones is in two banks, which take turns. The page writes in both numbers in both
+; banks, and in the bank of any other picture its own number twice. Both have the same program, so it
+; can change over here. {1}: 1 for a turn each frame, or 2 for one every two frames.
+        MAC TURNS
+Turns   ldx Twin
+        lda frame
+        and #{1}
+        beq .go
+        ldx Twin+1
+.go     jmp Switch
+Twin    .byte 0, 0
+        ENDM
+
 ; Called after Setup. {1}: 1 if the picture is made of sprites, which the playfield can cover.
         MAC COVER
 Cover
+        IF {1} < 2
+        IFNCONST CELLS
+        jsr Turns
+        ENDIF
+        ENDIF
         ldy #0
         sty before      ; black lines above the picture and below it
         sty after

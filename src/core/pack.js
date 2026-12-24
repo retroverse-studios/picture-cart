@@ -1,6 +1,6 @@
 // Writes a picture's colours and dots into the tables of its bank. `at` gives the address of
 // every label in the display program, 0 to 4095.
-import { packWide } from './pack-wide.js';
+import { packCells, packWide } from './pack-wide.js';
 
 const byte = (pic, y, x, order) => order.reduce((b, k) => (b << 1) | (k < 0 ? 0 : pic.bits[y * pic.wide + x + k]), 0);
 const MSB = [0, 1, 2, 3, 4, 5, 6, 7], LSB = [7, 6, 5, 4, 3, 2, 1, 0], PF0 = [3, 2, 1, 0, -1, -1, -1, -1];
@@ -24,4 +24,4 @@ function packFull(rom, at, pic) {
   }
 }
 
-export const PACK = { steady: packSteady, full: packFull, wide: packWide };
+export const PACK = { steady: packSteady, full: packFull, wide: packWide, cells: packCells };

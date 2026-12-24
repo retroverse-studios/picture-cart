@@ -13,7 +13,7 @@ const SHAPE = { steady: ['UPAPER', 'UINK', 'U0', 'U1', 'U2', 'U3', 'U4', 'U5', '
 
 // The part of the screen that is not black: its first line and how many, both even
 export function rows(pic) {
-  const lit = (y) => { for (let x = 0; x < pic.wide; x++) if (pic.bits[y * pic.wide + x] ? pic.ink[y] : pic.paper[y]) return true; return false; };
+  const lit = (y) => { for (let x = 0; x < pic.wide; x++) if (pic.bits[y * pic.wide + x] ? pic.cells || pic.ink[y] : pic.paper[y]) return true; return false; };
   let a = 0, b = LINES - 1; while (a < b && !lit(a)) a++; while (b > a && !lit(b)) b--;
   a &= ~1; return { top: a, lines: (b - a + 2) & ~1 };
 }

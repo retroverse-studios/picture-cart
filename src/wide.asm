@@ -158,6 +158,7 @@ Place
         rts
 Fine0   .byte $10, $90  ; 1 to the left, or 7 to the right
 Fine1   .byte $00, $80  ; none, or 8 to the right
+        TURNS 2
 
         ORG $F500
         STEP

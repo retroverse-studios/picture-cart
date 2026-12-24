@@ -1,13 +1,15 @@
 // From one picture to the next: every frame of every change, against a drawing of what it should be.
-import { test } from 'node:test';
+import { test as add } from 'node:test';
 import assert from 'node:assert/strict';
-import { BETWEEN, buildCart, KINDS, LINES, screen } from '../src/core/cart.js';
+import { BETWEEN, buildCart, KINDS, LINES, screen, turns } from '../src/core/cart.js';
 import { PALETTES } from '../src/core/palette.js';
 import { play } from '../tools/emulator.mjs';
-import { noise, wrong } from './pictures.mjs';
+import { cells, noise, twins, wrong } from './pictures.mjs';
 
+// test.sh runs these in three parts at once, PART=1 to 3. With no PART, all of them
+let count = 0; const part = Number(process.env.PART ?? 0), test = (name, run) => { if (!part || count++ % 3 === part - 1) add(name, run); };
 const kinds = Object.keys(KINDS), SHUT = 24, HOLD = 8, W = 160;
-const page = (kind, seed, tv) => ({ ...noise(kind, seed, tv), mount: kind === 'full' ? 0 : [0x44, 0x86, 0x1a][seed % 3] });
+const page = (kind, seed, tv) => { const mount = kind === 'full' ? 0 : [0x44, 0x86, 0x1a][seed % 3]; return kind === 'cells' ? cells(seed, tv, mount) : { ...(/twin/.test(kind) ? twins(kind.split(' ')[0], seed, tv) : noise(kind, seed, tv)), mount }; };
 // What shows with the shade at s, as 160 x LINES RGBA, or nothing if it is all black
 function covered(pic, way, s, half) {
   if (s >= SHUT) return null;
@@ -37,14 +39,14 @@ function off(frame, want, from, to) {
 const dark = (frame) => !frame.pixels.some((p) => p & 0xffffff);
 const right = (n, at) => (board, k) => board.getJoystick0().getRight().toggle(at.some((a) => k >= a && k < a + 3));
 
-for (const tv of ['ntsc', 'pal']) for (const kind of kinds) for (const way of ['curtains', 'doors', 'slide', 'blind']) test(`${kind}, ${tv}: ${way}, every frame`, async () => {
+for (const tv of ['ntsc', 'pal']) for (const kind of [...kinds, 'cells', 'wide twin']) for (const way of ['curtains', 'doors', 'slide', 'blind']) test(`${kind}, ${tv}: ${way}, every frame`, async () => {
   const pics = [page(kind, 1, tv), page(kind, 2, tv)], seen = [], push = right(0, [50]);
   const r = await play(buildCart(pics, { between: way, tv }), 50 + 2 * (SHUT + HOLD) + 6, (b, n, f) => { push(b, n); if (n >= 48) seen.push(f); }, null, tv);
   assert.deepEqual([...new Set(r.syncs.slice(2))], [tv === 'pal' ? 312 : 262]);
-  const range = tv === 'pal' ? [11, 17] : [0, 0], still = kind === 'full' || way === 'slide' || way === 'blind' ? 0 : kind === 'wide' ? 1 : 3;   // the first steps of curtains move nothing
+  const range = tv === 'pal' ? [11, 17] : [0, 0], still = kind === 'full' || way === 'slide' || way === 'blind' ? 0 : pics[0].kind === 'wide' ? 1 : 3;   // the first steps of curtains move nothing
   const first = seen.findIndex((f) => wrong(f, pics[0]) > 8) - still; assert.ok(first > 0 && first < 6, 'it starts when the joystick is pushed');
   for (let k = 0; k <= 2 * (SHUT + HOLD); k++) {
-    const f = seen[first + k], s = k < SHUT + HOLD ? k + 1 : 2 * (SHUT + HOLD) - k, pic = pics[k < SHUT + HOLD ? 0 : 1], wants = (kind === 'wide' ? [0, 1] : [null]).map((h) => covered(pic, way, s, h));
+    const f = seen[first + k], s = k < SHUT + HOLD ? k + 1 : 2 * (SHUT + HOLD) - k, pic = pics[k < SHUT + HOLD ? 0 : 1], wants = Array.from({ length: turns(pic) }, (_, h) => h).map((h) => covered(pic, way, s, h));
     if (!wants[0]) { assert.ok(dark(f), `black at step ${k}`); continue; }
     const least = Math.min(...wants.map((w) => Math.min(off(f, w, ...range), way === 'blind' || kind === 'full' ? off(f, w, 1 - s * 8, 1 - s * 8) : Infinity)));
     assert.ok(least <= 8, `step ${k}: ${least} dots wrong`);

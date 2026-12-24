@@ -87,6 +87,7 @@ Picture
         STEP
         PICK
         COVER 0         ; curtains become a slide here, and doors a blind
+        TURNS 1
         ACROSS
         DRAW
         STATIC

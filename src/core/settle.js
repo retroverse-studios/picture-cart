@@ -4,7 +4,7 @@
 // such bytes in the picture's tables and changes one of them.
 //
 // The console ignores bit 0 of a colour, so if a colour is involved the picture does not change
-// at all. Otherwise one dot does.
+// at all. Otherwise one dot does. In colour cells bit 0 of PAPER means something, so there the colour becomes a step lighter or darker.
 const TELLTALES = [
   '8de01f 8de05f 8de9ff 0ce01f ade01f ade9ff adedff adf3bf',     // E0
   '853f', '853e',                                                // 3F, 3E
@@ -16,7 +16,7 @@ const TELLTALES = [
   '4450432b',                                                    // "DPC+"
 ].join(' ').split(' ').map((s) => s.match(/../g).map((h) => parseInt(h, 16)));
 
-export function settle(rom, at, lines) {
+export function settle(rom, at, lines, cells = false) {
   const kind = new Uint8Array(rom.length);                         // 1: a colour. 2: dots. 0: the program
   for (const [name, a] of Object.entries(at)) if (/^[UL]?(PAPER|INK)$/.test(name)) kind.fill(1, a, a + lines); else if (/^[ULBC]\d+$/.test(name)) kind.fill(2, a, a + lines);
   const tries = new Uint8Array(rom.length);
@@ -26,7 +26,7 @@ export function settle(rom, at, lines) {
     // again. A colour changes once, and a byte of dots a different bit each time: this ends.
     const spots = t.map((_, k) => i + k), colour = spots.find((s) => kind[s] === 1 && !tries[s]), dots = spots.findLast((s) => kind[s] === 2 && tries[s] < 8);
     const hit = colour ?? dots; if (hit === undefined) continue;
-    rom[hit] ^= 1 << (kind[hit] === 1 ? 0 : tries[hit]); tries[hit]++;
+    rom[hit] ^= 1 << (kind[hit] !== 1 ? tries[hit] : cells && hit >= at.PAPER && hit < at.PAPER + lines ? 1 : 0); tries[hit]++;
     i = Math.max(-1, i - 5); break;
   }
 }

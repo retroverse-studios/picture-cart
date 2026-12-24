@@ -141,21 +141,32 @@ The web page does the layout, the frames and the words. The cartridge shows the 
 
 ## Stage 12: looks
 
-- **Six looks for a photo.** Photo is what the page always made. Flat has no dots, and on Full screen it is what Film to Atari calls Blocks. Two-tone, Bold, Edges and Shaded come from [Film to Atari](https://github.com/retroverse-studios/film-to-atari), done again for a still picture of up to 192 lines.
+- **Six looks to begin with.** Photo is what the page always made. Flat has no dots, and on Full screen it is what Film to Atari calls Blocks. Two-tone, Bold, Edges and Shaded come from [Film to Atari](https://github.com/retroverse-studios/film-to-atari), done again for a still picture of up to 192 lines.
 - **A row of small pictures** shows the page in every look, with the settings it has. They wait for a quarter of a second without a change, so a slider stays quick.
 - **Any look, any type.** Each works on Detailed, Steady and Full screen, in every layout, and in a game kit. The cartridge programs did not change.
 - **Two colours, chosen.** Bold, Edges and Shaded use one of eight pairs. In Bold and Shaded, light stays light whichever of the two is the ink. In Edges the ink is the line.
 - **Dyes.** Colours also offers amber, blue, green and rose. The photo becomes one colour from dark to light, and is then converted as usual.
 - **Swap light and dark** makes a negative, for any look.
 - **Lines in pairs.** In the four from Film to Atari, two lines share their colours. A cartridge with music will need that too.
-- **Left for later.** Four-tone and Four colours show two pictures in turn, so they need two banks each and flicker more. Colour cells needs a display program of its own. Fine cells needs more bytes for each line than an ordinary cartridge can deliver.
 - [`src/core/styles.js`](../src/core/styles.js) has the looks.
 
-## Stage 13: music all the way through, tried
+## Stage 13: four tones, four colours and colour cells
+
+- **Four-tone, Four-tone colour and Four colours** are two pictures on the same paper, shown in turn. A dot is lit in both, one, the other or neither, and the eye adds them up. The scene often calls this flicker blending.
+- **Two banks for each.** The second pictures come after everything else on the cartridge. Each bank holds the numbers of both, and the program goes to the right one near the start of every frame. In the bank of any other picture both numbers are its own.
+- **How much they flicker.** Steady and Full screen take two frames to show everything, 30 times a second, the same as a Detailed picture has always done. Detailed takes four, 15 times a second. The two pictures change places on every other pair of lines, so the screen as a whole stays equally bright.
+- **Light stays lighter.** Four colours finds four in the photo, then the paper and two inks that add up nearest to them, out of the sets that keep the four in order from dark to light.
+- **Colour cells** has a display program of its own, [`src/cells.asm`](../src/cells.asm), and takes one bank. Every two lines have four colours: columns 0, 4 and 8 of the twelve share one, and so on. The four fit where a Detailed picture keeps its two colours for each line. It is always Detailed.
+- **Frames round colour cells.** The dots are on black, with no colour behind them to spare for a frame. The console ignores the lowest bit of a colour, so that bit says whether two lines are black or the frame's colour behind.
+- **Without the flashing.** Each has a look that stands in for it in the page's player, in the "Steady" second option and in a game kit: Shaded, Two-tone, Flat and Photo.
+- **Ruled out:** Fine cells, from Film to Atari. It needs more bytes for each line than an ordinary cartridge can deliver.
+- [`test/four.test.mjs`](../test/four.test.mjs) has random dots in both, on both kinds of TV, and every change between pages.
+
+## Stage 14: music all the way through, tried
 
 A recording, played as 16 levels of volume about 7,850 times a second, the way Song to Atari's Recording does. A trial works in an emulator: the sound for each frame is copied to RAM while the beam is off, and played from there while a Detailed picture of 156 lines is drawn. It needs a cartridge of type 3E: 128K holds 30 seconds, 256K a minute and 512K two minutes, with 2K for each photo. It is not part of the page yet. Which sizes a flash cartridge takes is still to be found out.
 
-## Stage 14: an idea
+## Stage 15: an idea
 
 - **Drawing over the old picture** has to change banks in the middle of the screen. Detailed and Full screen may have the time in a line for it. Steady has none to spare. The blind does something close to it over black.
 - **Ruled out:** a smooth zoom, and a true fade, which would need darker copies of every picture.
