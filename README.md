@@ -12,6 +12,8 @@ A web page that turns photos into a cartridge file. Put one picture on it, or fi
 | Steady | 48 × 192 | No flicker. Best for a title screen |
 | Full screen | 40 × 192 | Edge to edge, in wide blocks. No flicker |
 
+A photo has six looks to choose from: Photo, Flat, Two-tone, Bold, Edges and Shaded. It can be dyed amber, blue, green or rose, or be black and white.
+
 Every line has two colours of its own. The cartridges need no extra chips, and use standard bank switching: 4K for each picture, title and extra version, up to 64K.
 
 It also saves a picture as source code, in batari Basic or assembly, to use as a title or cutaway screen in a game of your own. [`docs/spec.md`](docs/spec.md) says how it all works.
@@ -37,6 +39,7 @@ make share    # site/share.png, the picture links to the page show
 | [`src/tune.asm`](src/tune.asm), [`tools/tunes.txt`](tools/tunes.txt) | The tune player, and the tunes. `node tools/make-tunes.mjs` fits them to the console's notes, with [Song to Atari](https://github.com/retroverse-studios/song-to-atari) in the folder beside this one |
 | [`src/wide.asm`](src/wide.asm), [`steady.asm`](src/steady.asm), [`full.asm`](src/full.asm) | The three programs that draw a picture |
 | [`src/core/convert.js`](src/core/convert.js) | Photo to picture: cropping, choosing colours, placing dots |
+| [`src/core/styles.js`](src/core/styles.js) | The other looks: Two-tone, Bold, Edges and Shaded, the pairs of colours and the dyes |
 | [`src/core/cart.js`](src/core/cart.js) | Pictures to cartridge, and the preview |
 | [`src/core/page.js`](src/core/page.js) | A page of the album: layouts, frames and captions |
 | [`src/core/occasion.js`](src/core/occasion.js) | The words, colours and frames for a birthday, an anniversary and so on |
@@ -67,6 +70,7 @@ Others whose work this rests on:
 - The example photo is [Earthrise](https://images.nasa.gov/details/as08-14-2383) (AS08-14-2383), taken by the crew of Apollo 8 on 24 December 1968. Credit: NASA. [`page/earthrise.jpg`](page/earthrise.jpg) is a part of it. NASA does not endorse this project.
 - [6502.ts](https://github.com/6502ts/6502.ts) by Christian Speckner (MIT) supplies the NTSC and PAL colours and the emulator that the page and the tests use, and [dasm](https://dasm-assembler.github.io/) assembles the program.
 - The tests build Catch the coin with [batari-basic](https://www.npmjs.com/package/batari-basic) by Haroldo O. Pinheiro (GPL-3.0), which carries batari Basic by Fred Quimby and contributors. It is not part of the page.
+- The looks other than Photo come from our [Film to Atari](https://github.com/retroverse-studios/film-to-atari) and rest on published methods: John Canny's edge detector (1986), which starts from the Sobel operator by Irwin Sobel and Gary Feldman (1968), for Edges; Nobuyuki Otsu's way of parting light from dark (1979) for Bold; and adaptive thresholding for Two-tone.
 - The dots are spread with Floyd and Steinberg's error diffusion or a Bayer pattern, and colours are compared in Björn Ottosson's Oklab.
 - [Dithertron](https://8bitworkshop.com/dithertron/) by Steven Hugg turns pictures into graphics for many old machines, and Nick Bild built a [2600 photo frame](https://hackaday.io/project/202729-atari-2600-digital-photo-frame) around a Raspberry Pi Pico.
 

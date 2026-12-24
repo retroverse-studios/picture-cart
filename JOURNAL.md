@@ -143,3 +143,19 @@ The model asked whether a tune would "fit on the cartridge". Michael asked what 
 The notes were already worked out. Song to Atari finds the best key, and Two Voices had every tune but the wedding march. No free score of the wedding march turned up in a form a program could read, so the model wrote its sixteen bars down from memory.
 
 A last card used to stay for five seconds, which is a third of Happy Birthday. It now waits for the end.
+
+## 2026-12-24
+
+### 22. Music, tried
+
+Michael asked for music all the way through, and for a recording and not notes. A trial cartridge plays one while the photos change. The sound for each frame goes into RAM while the beam is off, so one copy of a photo is enough however long it stays. The first run had every sample right and one TV line missing. He listened to it in Stella and liked it. It is not on the page yet.
+
+### 23. Looks
+
+He then asked whether the looks in Film to Atari could be a choice here, "more artistic choice on image representation, perhaps even a tint". Eight of them were drawn side by side from two photos and two paintings. Two-tone was cleaner than the page's own way on the paintings, and Edges turned one into a line drawing.
+
+Five looks went in first, because they need no change to the cartridge: Flat, Two-tone, Bold, Edges and Shaded. In films, Bold turns a bright scene round so that most of the screen is dark. For a photo that would make a negative of a face, so here it does not, and a negative is a box to tick. Shaded is now two colours only, with finer dots.
+
+### 24. A tall, narrow Earth
+
+He asked why the example on the page was so tall and narrow. It was not the photo. The example was set to Steady, which is 48 of the 160 dots across a screen and all of its height. It now opens as Detailed, the middle 60% of the screen, in the Flat look.

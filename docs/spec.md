@@ -139,11 +139,23 @@ The web page does the layout, the frames and the words. The cartridge shows the 
 - **In tune.** [`tools/make-tunes.mjs`](../tools/make-tunes.mjs) uses the search from Song to Atari to move each tune to the key the console plays best. A note of the tune is 8 to 12 cents off on average, and 34 at worst.
 - **The player** is [`src/tune.asm`](../src/tune.asm), in a fourth program that is otherwise the Full screen one. The other programs did not change by a byte. A PAL cartridge has shorter notes, counted in its 50 frames a second.
 
-## Stage 12: the tune all the way through, to try
+## Stage 12: looks
 
-The tune would have a bank of its own, one place fewer for photos on a full cartridge. Every bank would visit it for a moment in each frame, while the beam is off. A Detailed bank has almost no room for the few instructions that takes.
+- **Six looks for a photo.** Photo is what the page always made. Flat has no dots, and on Full screen it is what Film to Atari calls Blocks. Two-tone, Bold, Edges and Shaded come from [Film to Atari](https://github.com/retroverse-studios/film-to-atari), done again for a still picture of up to 192 lines.
+- **A row of small pictures** shows the page in every look, with the settings it has. They wait for a quarter of a second without a change, so a slider stays quick.
+- **Any look, any type.** Each works on Detailed, Steady and Full screen, in every layout, and in a game kit. The cartridge programs did not change.
+- **Two colours, chosen.** Bold, Edges and Shaded use one of eight pairs. In Bold and Shaded, light stays light whichever of the two is the ink. In Edges the ink is the line.
+- **Dyes.** Colours also offers amber, blue, green and rose. The photo becomes one colour from dark to light, and is then converted as usual.
+- **Swap light and dark** makes a negative, for any look.
+- **Lines in pairs.** In the four from Film to Atari, two lines share their colours. A cartridge with music will need that too.
+- **Left for later.** Four-tone and Four colours show two pictures in turn, so they need two banks each and flicker more. Colour cells needs a display program of its own. Fine cells needs more bytes for each line than an ordinary cartridge can deliver.
+- [`src/core/styles.js`](../src/core/styles.js) has the looks.
 
-## Stage 13: an idea
+## Stage 13: music all the way through, tried
+
+A recording, played as 16 levels of volume about 7,850 times a second, the way Song to Atari's Recording does. A trial works in an emulator: the sound for each frame is copied to RAM while the beam is off, and played from there while a Detailed picture of 156 lines is drawn. It needs a cartridge of type 3E: 128K holds 30 seconds, 256K a minute and 512K two minutes, with 2K for each photo. It is not part of the page yet. Which sizes a flash cartridge takes is still to be found out.
+
+## Stage 14: an idea
 
 - **Drawing over the old picture** has to change banks in the middle of the screen. Detailed and Full screen may have the time in a line for it. Steady has none to spare. The blind does something close to it over black.
 - **Ruled out:** a smooth zoom, and a true fade, which would need darker copies of every picture.

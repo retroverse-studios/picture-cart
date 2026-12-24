@@ -2,6 +2,7 @@
 // with two of the console's 128 colours on each line. No page code, so the tests use it too.
 import { hueOn, PALETTES, TVS } from './palette.js';
 import { KINDS, LINES } from './cart.js';
+import { drawn, STYLES, TINTS } from './styles.js';
 
 // Width over height of a picture that uses all 192 lines
 export const fullShape = (kind, tv = 'ntsc') => (KINDS[kind].wide * KINDS[kind].dot * TVS[tv].pixel) / LINES;
@@ -12,7 +13,10 @@ export const DEFAULTS = {
   shape: 'fill',           // 'fill' the picture area, cropping; 'stretch' the whole photo to it; 'photo' for its own shape; 'square'
   tall: 192,               // the most lines it may use. The rest of the screen is black
   zoom: 1, x: 0.5, y: 0.5, // how far in, and where
-  colours: 'all',          // 'all', or one hue, 0 (grey) to 15, numbered as on an NTSC console
+  style: 'photo',          // see STYLES in styles.js
+  ink: 'White on black',   // for the styles in two colours: one of INKS
+  negative: false,         // true: light and dark change places
+  colours: 'all',          // 'all'; or one hue, 0 (grey) to 15, numbered as on an NTSC console; or 'amber' or another of TINTS
   shrink: 'smooth',        // 'smooth' averages the photo behind each pixel; 'crisp' takes the colour at its centre
   dither: 'spread',        // 'spread' (error diffusion), 'pattern' (ordered) or 'none'
   brightness: 0, contrast: 0, colour: 1, sharpen: 0.5, levels: true,
@@ -82,9 +86,15 @@ function adjust(light, WIDE, lines, o) {
     const g = grey(i);
     for (let c = 0; c < 3; c++) {
       const s = g + (v[i * 3 + c] - g) * full;
-      light[i * 3 + c] = LINEAR[Math.round(clamp((s - 0.5) * slope + 0.5 + o.brightness * 0.5) * 255)];
+      const w = clamp((s - 0.5) * slope + 0.5 + o.brightness * 0.5);
+      light[i * 3 + c] = LINEAR[Math.round((o.negative ? 1 - w : w) * 255)];
     }
   }
+}
+
+// Keeps the light and gives it one colour
+function dye(light, tint) {
+  for (let i = 0; i < light.length; i += 3) { const v = 0.299 * encode(light[i]) + 0.587 * encode(light[i + 1]) + 0.114 * encode(light[i + 2]); for (let c = 0; c < 3; c++) light[i + c] = LINEAR[Math.round(clamp(v) * tint[c])]; }
 }
 
 // Every paper and ink a line could have, with the colours their dots look like. In a picture
@@ -141,9 +151,18 @@ const CARRY = 0.25;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 
 export function convert(img, options = {}) {
-  const o = { ...DEFAULTS, ...options }, f = frame(img.width, img.height, o), WIDE = f.wide, light = shrink(img, f, o.shrink === 'crisp');
-  adjust(light, WIDE, f.lines, o);
+  const o = { ...DEFAULTS, ...options }, f = frame(img.width, img.height, o), WIDE = f.wide, style = STYLES[o.style] ?? STYLES.photo, tint = TINTS[o.colours];
+  if (tint) o.colours = 'all'; if (o.style === 'flat') o.dither = 'none';
+  // The drawn styles start from twice the size, and sharpen in their own way
+  const twice = style.drawn ? 2 : 1, light = shrink(img, { ...f, wide: WIDE * twice, lines: f.lines * twice }, o.shrink === 'crisp');
+  adjust(light, WIDE * twice, f.lines * twice, style.drawn ? { ...o, sharpen: 0 } : o);
+  if (tint) dye(light, tint);
   const pic = { kind: o.kind, tv: o.tv, wide: WIDE, ink: new Uint8Array(LINES), paper: new Uint8Array(LINES), bits: new Uint8Array(LINES * WIDE), lines: f.lines, top: (LINES - f.lines) >> 1 };
+  if (style.drawn) {
+    const sides = [0, 1, 2].map((c) => Float32Array.from({ length: light.length / 3 }, (_, i) => encode(light[i * 3 + c]) * 255)), made = drawn(sides, WIDE, f.lines, o);
+    pic.bits.set(made.bits, pic.top * WIDE); for (let y = 0; y < f.lines; y++) { pic.paper[pic.top + y] = made.paper[y >> 1]; pic.ink[pic.top + y] = made.ink[y >> 1]; }
+    return pic;
+  }
   const pairs = pairsFor(o.colours, KINDS[o.kind].duty, o.tv), line = new Float32Array(WIDE * 3), plain = light.slice(), near = [0, 0, 0];
   for (let y = 0; y < f.lines; y++) {
     const row = y * WIDE * 3;

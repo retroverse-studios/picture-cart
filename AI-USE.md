@@ -9,6 +9,7 @@ Some people in the Atari 2600 scene would rather not use or support things made 
 - **Cartridge programs.** Wrote the 6502 assembly in [`src/`](src/): the shared part, and one program for each type of picture.
 - **Code.** Wrote the converter, the page, the build and the tests.
 - **Example pictures.** Suggested NASA's Earthrise for the page to open with, and cropped it. Wrote the program that draws the lighthouse used in the tests.
+- **Looks.** Wrote the code for Two-tone, Bold, Edges and Shaded, first for Film to Atari and then again for still pictures here, and chose the pairs of colours and the dyes.
 - **Occasions.** Chose the words, colours and frames for each occasion, such as "HAPPY 21ST" on gold.
 - **Trailer.** Made with [Trailerwright](https://github.com/retroverse-studios/trailerwright): models wrote the words and the shot list, painted the pictures between the recorded scenes, made the music and spoke the narration. They also painted the four pictures in its album.
 - **Tunes.** Wrote the player, chose the seven tunes and the bass under them, and wrote the wedding march down from memory of Wagner's melody. The others came from Two Voices, another project made this way.

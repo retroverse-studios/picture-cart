@@ -6,6 +6,7 @@ import { example } from './core/example.js';
 import { PALETTE, TVS } from './core/palette.js';
 import { buildKit, KIT_KINDS, kitName, kitSize } from './core/kit.js';
 import { occasion, OCCASIONS } from './core/occasion.js';
+import { INKS, STYLES, TINTS } from './core/styles.js';
 import { LOOKS, titlePicture, wrongLetter } from './core/title.js';
 import { TUNES } from './core/tunes.js';
 import { mount } from './player.js';
@@ -31,15 +32,21 @@ function dots(photo) {
 }
 // pic: the picture as last converted, which is behind `look` for a moment after a change.
 // made: a promise for each version of it, for the settings as they are now.
-const EXAMPLE = { ...PAGE, kind: 'steady', dither: 'pattern', colour: 1.5 };   // what suits the example photo
+const EXAMPLE = { ...PAGE, style: 'flat', colour: 1.5 };   // what suits the example photo
 let onTitle = false;                                       // the title is being shown, not list[now]
 let list = [Object.assign(newPage([newPhoto('example', canvasOf(example()))], PAGE), { example: true })], now = 0;
 const sample = () => list.find((p) => p.example);          // the example photo's page, until there is something else
 let unsaved = false, undo = null; const touched = () => { unsaved = !sample(); undo = null; $('undress').hidden = true; };
 
 const HUES = ['Grey only', 'Yellow only', 'Amber only', 'Orange only', 'Red only', 'Magenta only', 'Purple only', 'Violet only', 'Blue only', 'Sky blue only', 'Teal only', 'Sea green only', 'Green only', 'Lime only', 'Olive only', 'Tan only'];
-$('colours').add(new Option('All of them', 'all'));
-HUES.forEach((h, i) => { const o = new Option(h, i); o.style.background = `rgb(${PALETTE[i * 8 + 5]})`; $('colours').add(o); });
+{ const group = (label, all) => { const g = document.createElement('optgroup'); g.label = label; for (const [text, value, colour] of all) { const o = new Option(text, value); if (colour) o.style.background = `rgb(${colour})`; g.append(o); } $('colours').append(g); };
+  $('colours').add(new Option('The photo\u2019s own', 'all'));
+  group('Dyed, like an old photo', Object.entries(TINTS).map(([id, c]) => [id[0].toUpperCase() + id.slice(1), id, c])); group('One of the console\u2019s', HUES.map((h, i) => [h, i, PALETTE[i * 8 + 5]])); }
+for (const n of Object.keys(INKS)) $('ink').add(new Option(n, n));
+for (const [id, s] of Object.entries(STYLES)) {
+  $('style').add(new Option(s.label, id)); const b = document.createElement('button'), c = document.createElement('canvas'); c.width = c.height = 1; b.type = 'button'; b.title = s.about; b.dataset.style = id; b.append(c, s.label);
+  b.onclick = () => { $('style').value = id; changed(); }; $('styles').append(b);
+}
 for (const l of Object.keys(LOOKS)) { $('tlook').add(new Option(l, l)); $('clook').add(new Option(l, l)); }
 for (const [id, t] of Object.entries(TUNES)) $('tune').add(new Option(t.label, id));
 for (const [id, o] of Object.entries(OCCASIONS)) $('occasion').add(new Option(o.label, id));
@@ -80,12 +87,14 @@ function sheet(p, o) {
 
 // --- converting, in the background ---
 const cardPicture = ({ c1, c2, c3, c4, clook, cbehind }) => titlePicture({ tv: tv(), lines: [c1, c2], small: [c3, c4], look: clook, behind: cbehind });
+function drawing(p, extra, mono) { const o = { ...p.look, tv: tv(), ...extra }; if (!several(p)) return convert(dots(p.photos[0]), { ...o, ...place(p.photos[0]) }, mono); const c = sheet(p, o); return convert(c.getContext('2d').getImageData(0, 0, c.width, c.height), o, mono); }
 // A version of a page for the cartridge: plain, mono, steady (without the flicker) or lines. Or
 // kit, for somebody's own game: with no mount, which would need the cartridge's own program.
 function version(p, name = 'plain') {
+  if (name.startsWith('look-')) return (p.made[name] ??= drawing(p, { style: name.slice(5) }));
   const dark = (of) => version(p, of).then(scanlines), wide = p.look.kind === 'wide';
   if (p.card) return (p.made[name] ??= /Lines$|^lines/.test(name) ? dark(/Mono/.test(name) ? 'mono' : 'plain') : Promise.resolve(/ono$/.test(name) ? greyed(cardPicture(p.card)) : cardPicture(p.card)));
-  const turn = (extra, mono) => { const o = { ...p.look, tv: tv(), ...extra }; if (!several(p)) return convert(dots(p.photos[0]), { ...o, ...place(p.photos[0]) }, mono); const c = sheet(p, o); return convert(c.getContext('2d').getImageData(0, 0, c.width, c.height), o, mono); };
+  const turn = (extra, mono) => drawing(p, extra, mono);
   return (p.made[name] ??= { plain: () => turn({}), mono: () => turn({}, true), steady: () => (wide ? turn({ kind: 'steady' }) : version(p)), steadyMono: () => (wide ? turn({ kind: 'steady' }, true) : version(p, 'mono')), kit: () => turn({ mount: 'none', ...(wide && { kind: 'steady' }) }),
     lines: () => dark('plain'), linesMono: () => dark('mono'), steadyLines: () => dark('steady'), steadyLinesMono: () => dark('steadyMono') }[name]());
 }
@@ -100,6 +109,18 @@ function refresh(p) {
 }
 const working = () => $('tv').setAttribute('aria-busy', list.some((p) => p.busy));
 const redo = (p) => { p.made = {}; refresh(p); };
+// The page in every look, small. They wait for a pause, so that a slider being moved is not held up by them
+let pause = 0, drawnFor = null;
+function samples() {
+  const p = list[now]; clearTimeout(pause); if (onTitle || p.card || drawnFor === p.made) return;
+  pause = setTimeout(async () => {
+    const { made } = p, { left, dot, wide } = KINDS[p.look.kind], here = () => !onTitle && list[now] === p && p.made === made; if (p.busy) await p.busy; if (!here()) return; drawnFor = made;
+    await Promise.all([...$('styles').children].map(async (b) => {
+      const { style } = b.dataset; let pic; try { pic = await (style === p.look.style ? version(p) : version(p, 'look-' + style)); } catch { return; } if (!here()) return;
+      const whole = document.createElement('canvas'), c = b.firstChild, g = c.getContext('2d'), W = wide * dot; whole.width = 160; whole.height = LINES; paint(whole, pic); c.height = 168; c.width = Math.round((168 * W * TVS[tv()].pixel) / LINES); g.imageSmoothingEnabled = false; g.drawImage(whole, left, 0, W, LINES, 0, 0, c.width, c.height);
+    }));
+  }, 250);
+}
 function shown(p) { const n = list.indexOf(p) + ($('titled').checked ? 1 : 0); paint($('strip').children[n].firstChild, p.pic); if (!onTitle && list[now] === p) show(); }
 
 // --- the title and the options ---
@@ -141,6 +162,8 @@ function show() {
   $('zoom').disabled = !photo; $('x').disabled = !free[0]; $('y').disabled = !free[1];
   const bad = wrongLetter(p.look.caption); $('capnote').textContent = bad ? `The caption can't draw ${bad}, so it is left out.` : '';
   $('mountColour').disabled = p.look.mount === 'none';
+  const style = STYLES[p.look.style]; $('colours').parentElement.hidden = !!style.inked; $('ink').parentElement.hidden = !style.inked; $('dither').disabled = p.look.style !== 'photo';
+  for (const b of $('styles').children) b.setAttribute('aria-pressed', b.dataset.style === p.look.style); samples();
   $('note').textContent = `${own ? (several(p) ? 'A page of ' + photosIn(p.look.layout) + '.' : p.name + '.') : 'An example: Earthrise, by NASA. Slide the handle to compare it with the photo.'} ${f.wide} × ${f.lines} pixels.${own && (free[0] || free[1]) ? ' Drag a photo to move it.' : ''}`;
   $('smallnote').textContent = own ? p.name : 'An example';
   slots(p);

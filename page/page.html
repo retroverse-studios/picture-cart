@@ -58,6 +58,7 @@ input[type=range]{width:100%;min-height:32px;accent-color:var(--link)}
 .foot{background:var(--ink);color:#d9ebe8;font-size:15px}.foot a{color:var(--top)}.foot p{max-width:84ch}.foot pre{white-space:pre-wrap;font-size:13px;max-height:300px;overflow:auto}summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
 @media(max-width:880px){.two,.cols{grid-template-columns:minmax(0,1fr)}.set{position:static}}
 #slots{display:grid;grid-template-columns:repeat(auto-fill,72px);gap:8px;margin-top:12px}#slots button{padding:3px;min-height:0;border-color:var(--line);border-radius:10px}#slots button[aria-pressed=true]{border-color:var(--link);box-shadow:0 0 0 2px var(--link)}#slots canvas{display:block;width:100%;border-radius:6px}#capnote:empty{display:none}#capnote{margin:6px 0 0}
+#styles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}#styles button{display:block;padding:4px 4px 7px;min-height:0;border-color:var(--line);font-size:13px}@media(max-width:1100px){#styles{grid-template-columns:repeat(3,minmax(0,1fr))}}#styles button[aria-pressed=true]{border-color:var(--link);box-shadow:0 0 0 2px var(--link)}#styles canvas{display:block;width:100%;height:84px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:6px;image-rendering:pixelated}
 #strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}#strip button{padding:3px;border-color:transparent;background:#000;border-radius:8px}#strip button[aria-pressed=true]{border-color:var(--top)}#strip canvas{border-radius:4px}
 .knobs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.knobs button{border-color:#7fa19d;color:#fff;font-size:14px;padding:0 14px}.set :focus-visible{outline-color:var(--top)}button:disabled{opacity:.4;cursor:default}
 .small{margin-top:10px}.small button{min-height:44px;font-size:15px}[hidden]{display:none!important}
@@ -97,10 +98,12 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <div hidden><div id="slots" role="group" aria-label="Spaces for photos"></div>
 <div class="do small"><button type="button" id="fill">Add a photo here</button><button type="button" id="borrow">Use the next page's photo</button><input type="file" id="cellfile" accept="image/*" multiple tabindex="-1" aria-label="Photos for this layout"></div>
 <p class="hint">Photos in a stack keep their own colours. Two side by side share two colours on each line, so choose ones that are alike, or one colour under Colours.</p></div>
+<div id="styles" role="group" aria-label="Looks for this page"></div><select id="style" hidden aria-label="Look"></select>
 <div class="row" style="margin-top:12px">
 <label><span>Picture type</span><select id="kind"><option value="wide">Detailed (flickers)</option><option value="steady">Steady</option><option value="full">Full screen</option></select></label>
 <label><span>Fit</span><select id="shape"><option value="fill">Fill and crop</option><option value="stretch">Stretch to fill</option><option value="photo">The photo's shape</option><option value="square">Square</option></select></label>
 <label><span>Colours</span><select id="colours"></select></label>
+<label><span>Two colours</span><select id="ink"></select></label>
 <label><span>Height</span><select id="tall"><option value="192">Whole screen</option><option value="128">Two thirds</option><option value="96">Half</option><option value="64">One third</option></select></label>
 <label for="zoom"><span>Zoom <output aria-hidden="true"></output></span><input type="range" id="zoom" min="1" max="6" step="0.05" value="1"></label>
 </div>
@@ -122,6 +125,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <label><span>Shrinking the photo</span><select id="shrink"><option value="smooth">Smooth (photos)</option><option value="crisp">Crisp (pixel art)</option></select></label>
 </div>
 <label class="check"><input type="checkbox" id="levels" checked> Use the full range from dark to light</label>
+<label class="check"><input type="checkbox" id="negative"> Swap light and dark, like a negative</label>
 </details>
 <div class="do small"><button type="button" id="reset">Reset this page</button><button type="button" id="all">Use this look for every page</button></div>
 </div>
@@ -179,6 +183,11 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <p><b>Steady</b> is 48 pixels wide and does not flicker. It is the best choice for a title screen, or for a tall, narrow crop.</p>
 <p><b>Full screen</b> reaches every edge. Its 40 blocks are wide and one TV line tall, so it suits skies, sunsets and bold shapes more than faces.</p>
 <p>All three have up to 192 lines, and two colours of their own on every line.</p>
+<p>A television is wider than it is tall, and these are not all the same shape. Detailed over the whole height is a little taller than it is wide, and Steady is a tall strip. Set Height to Two thirds and Detailed is about the shape of a television. The photo is cropped to fit, unless you change Fit.</p>
+<h2>The looks</h2>
+<p>The small pictures under This page are your photo in each look. Press one to use it. Every page can have its own.</p>
+<p><b>Photo</b> mixes dots for the shades between. <b>Flat</b> leaves the dots out, and on Full screen it gives big plain blocks. <b>Two-tone</b> takes a light and a dark colour from the photo as it goes down the screen. <b>Bold</b> keeps the big shapes, <b>Edges</b> draws the outlines, and <b>Shaded</b> is dots like an old newspaper. Those three are in two colours that you choose.</p>
+<p>Under Colours, a photo can be dyed amber, blue, green or rose, as old prints and films were, or kept to one of the console's own colours. Grey only is black and white. For more or less detail in a look, move Sharpness under Fine-tune it.</p>
 <h2>Getting a good picture</h2>
 <p>Pick a photo with one clear subject and zoom in on it. Drag the preview to move the photo. A line that crosses three strong colours has to give one up, so a plain background helps. On black, a subject that fills most of the width keeps more of its colours, and Steady shows it at full brightness.</p>
 <h2>Making an album</h2>

@@ -26,6 +26,16 @@ try {
     await set(id, value);
     const now = await c.js(shown); assert.notEqual(now, last, `${id} changes the picture`); last = now;
   }
+  // The looks: a small picture of each, and a press uses it
+  const styled = (id) => c.js(`document.querySelector('[data-style="${id}"]').click()`), hidden = (id) => c.js(`document.getElementById('${id}').parentElement.hidden`), small = () => c.js('[...document.querySelectorAll("#styles canvas")].map((e) => e.width < 2 ? "" : e.toDataURL())');
+  let six; for (let i = 0; i < 60 && !(six = await small()).every(Boolean); i++) await c.wait(100); assert.equal(new Set(six).size, 6, 'six small pictures, all different');
+  for (const id of ['flat', 'twotone', 'bold', 'edges', 'shaded']) {
+    await styled(id); await c.idle(); const now = await c.js(shown); assert.notEqual(now, last, id + ' changes the picture'); last = now;
+    assert.equal(await hidden('ink'), ['flat', 'twotone'].includes(id)); assert.equal(await hidden('colours'), !['flat', 'twotone'].includes(id));
+  }
+  for (const [id, value] of [['ink', 'Yellow on blue'], ['ink', 'White on black']]) { await set(id, value); const now = await c.js(shown); assert.notEqual(now, last); last = now; }
+  await styled('photo'); await c.idle(); await set('colours', 'amber'); last = await c.js(shown); await set('colours', 'all'); assert.notEqual(await c.js(shown), last, 'a dyed photo');
+  await c.js('document.getElementById("negative").click()'); await c.idle(); last = await c.js(shown); await c.js('document.getElementById("negative").click()'); await c.idle(); assert.notEqual(await c.js(shown), last, 'a negative');
   const click = (id) => c.js(`document.getElementById('${id}').click()`), saved = (f) => path.join(c.saved, f);
   const arrives = async (f) => { for (let i = 0; i < 60 && !fs.existsSync(saved(f)); i++) await c.wait(100); await c.wait(100); assert.ok(fs.existsSync(saved(f)), f + ' is saved'); return fs.readFileSync(saved(f)); };
   await click('png'); await arrives('test photo-atari.png');
@@ -64,6 +74,7 @@ try {
   await mouse('mousePressed', sx + 5, sy); await mouse('mouseMoved', sx + 5 + wide * 0.3, sy); await mouse('mouseMoved', sx + 5 + wide * 0.6, sy); await mouse('mouseReleased', sx + 5 + wide * 0.6, sy);
   assert.equal(await at(), 60); assert.equal(await c.js('document.getElementById("x").value'), place); await c.shot('build/compare.png');
   await c.js('document.getElementById("split").focus()'); await c.key('ArrowRight', 'ArrowRight', 39, 20); assert.equal(await at(), 65); await c.key('Home', 'Home', 36, 20); assert.equal(await at(), 0);
+  await styled('edges'); await c.idle(); await set('ink', 'Orange on black');   // a look of its own, which has to come through the cartridge and the project
   // PAL: a file that says so, 312 lines, and the colours of the preview
   await click('all'); await set('kind', 'steady'); await click('earlier'); await set('system', 'pal'); const pal = (await c.js(shown)).split(',').map(Number);
   await click('save'); const palRom = new Uint8Array(await arrives('pictures (PAL).bin')), seenPal = await play(palRom, 50, null, null, 'pal');
