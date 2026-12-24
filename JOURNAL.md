@@ -179,3 +179,7 @@ The trial went onto the page, and could do more than the trial had. A frame need
 Curtains, the options screen, second versions and PAL are not there. The page turns those settings off while there is music, and puts them back when it goes.
 
 Random pictures and random sound ran for 300 frames with every dot and level right.
+
+## 2026-12-24: a song
+
+*Cart of Memories*, a piano ballad, is on the page, with a **Listen to the song** button near the top. Generative AI models wrote the words from this project's own documents and made the music and singing, and Michael picked it by ear from three takes. It belongs to [Third Voice](https://third-voice.retroverse.studio/). It is about family photographs, so the plan is an example cartridge with this song playing over a made-up album. The page's rules now let it play a sound file from its own site. It still sends nothing anywhere.

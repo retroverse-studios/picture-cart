@@ -20,6 +20,10 @@ Some people in the Atari 2600 scene would rather not use or support things made 
 
 I asked for a way to show a photo on a 2600. When the search found a tool that already does much of it, I chose a web page as the form, dropped my first idea of a single-colour picture, and asked for the two things that set this apart: several photos on one cartridge, like a picture frame, and pictures that can be used as title or cutaway screens in other games. After trying the first version with a photo I asked for more detail through flicker, a way to fill the screen, stretching as well as cropping, and the slideshow. Then I asked for a title page with my own words and a gradient, options on the console's switches, and a way to play the cartridge in the browser. I chose the demo game from my Cartwright project as the one to test pictures in other games with. The album is my idea too: layouts like a comic page, frames, captions, occasions such as a 21st, and curtains between the pictures. When the page was finished I asked for an audit of it, and then for everything the audit suggested. I asked for the earlier tool to be credited and for a permissive licence. [`JOURNAL.md`](JOURNAL.md) records the decisions as they happen.
 
+## The song
+
+*Cart of Memories*, the song on this project's page, is one to listen to. Generative AI models wrote its words, from the project's README, and made its music and singing. Michael Borck picked it by ear from three takes. [How the song was made](https://third-voice.retroverse.studio/making-of.html) is told in the Third Voice project, which keeps our songs.
+
 ## What AI did not make
 
 The techniques, the hardware knowledge and the tools this rests on, and the example photo, which is NASA's. The [credits](README.md#credits) name them.
