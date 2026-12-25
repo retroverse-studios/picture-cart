@@ -14,6 +14,8 @@ A web page that turns photos into a cartridge file. Put one picture on it, or fi
 
 A photo has ten looks to choose from: Photo, Flat, Two-tone, Bold, Edges, Shaded, Four-tone, Four-tone colour, Four colours and Colour cells. It can be dyed amber, blue, green or rose, or be black and white.
 
+**[An example album](https://picture-cart.retroverse.studio/#album)**: *Cart of Memories*, 15 pictures of a made-up family with our own song playing over them, as a video and as a 512K cartridge.
+
 Every line has two colours of its own, and some looks get more. The four-tone and four-colour ones show two pictures in turn, so they flicker and take twice the space. The cartridges need no extra chips, and use standard bank switching: 4K for each picture, title and extra version, up to 64K.
 
 A recording can play all the way through while the pages change. That takes a bigger cartridge, 128K to 512K of type 3E, which Stella plays and some flash cartridges may not.
@@ -48,6 +50,7 @@ make share    # site/share.png, the picture links to the page show
 | [`src/core/occasion.js`](src/core/occasion.js) | The words, colours and frames for a birthday, an anniversary and so on |
 | [`src/core/title.js`](src/core/title.js) | The title screen. Its letters come from [Title Cart](https://github.com/retroverse-studios/title-cart) |
 | [`src/core/settle.js`](src/core/settle.js) | Keeps a picture's bytes from passing for another type of cartridge |
+| [`art/album/`](art/album/), [`tools/album.mjs`](tools/album.mjs) | The example album: its paintings, and the script that makes the cartridge and its video |
 | [`src/kit.asm`](src/kit.asm), [`src/core/kit.js`](src/core/kit.js) | A picture as source code for another game |
 | [`games/catch.bas`](games/catch.bas) | Catch the coin, from [Cartwright](https://github.com/retroverse-studios/cartwright), copied here under MIT by its author. The tests give it a title picture. `node tools/game.mjs` builds that as `build/catch.bin` |
 | [`src/player.js`](src/player.js), [`src/worker.js`](src/worker.js) | The emulator in the page |

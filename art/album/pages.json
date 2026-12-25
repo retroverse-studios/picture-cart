@@ -1,0 +1,17 @@
+[
+  {"name": "box", "look": {"style": "twotone"}},
+  {"name": "beach", "look": {"style": "twotone"}},
+  {"name": "label", "look": {"style": "twotone"}},
+  {"name": "telly", "look": {"style": "twotone"}},
+  {"name": "curtains", "look": {"style": "twotone", "zoom": 1.4, "y": 0.7}},
+  {"name": "dance", "look": {"style": "twotone"}},
+  {"name": "sofa", "look": {"style": "twotone", "zoom": 1.2, "y": 0.55}},
+  {"name": "cake", "look": {"style": "twotone", "brightness": 0.1}},
+  {"name": "baby", "look": {"style": "twotone"}},
+  {"name": "wedding", "look": {"style": "photo", "zoom": 1.1, "x": 0.55}},
+  {"name": "face", "look": {"style": "twotone", "zoom": 1.15}},
+  {"name": "bicycle", "look": {"style": "twotone"}},
+  {"name": "camp", "look": {"style": "photo"}},
+  {"name": "sparklers", "look": {"style": "photo", "zoom": 1.15, "y": 0.2}},
+  {"name": "home", "look": {"style": "twotone"}}
+]

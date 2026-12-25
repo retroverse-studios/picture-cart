@@ -14,6 +14,7 @@ Some people in the Atari 2600 scene would rather not use or support things made 
 - **Trailer.** Made with [Trailerwright](https://github.com/retroverse-studios/trailerwright): models wrote the words and the shot list, painted the pictures between the recorded scenes, made the music and spoke the narration. They also painted the four pictures in its album.
 - **Tunes.** Wrote the player, chose the seven tunes and the bass under them, and wrote the wedding march down from memory of Wagner's melody. The others came from Two Voices, another project made this way.
 - **Music.** Wrote the program that plays a recording while a picture shows, and the code that turns a sound file into levels, first for Song to Atari. The recordings are the ones people choose.
+- **The example album.** Suggested the pictures, one for each line or two of the song, and painted them: [`art/album/`](art/album/). The family is made up, and nobody in the pictures is real. Chose the look of each page.
 - **Text.** Wrote the page's words, the README, the journal and this file.
 
 ## What I did
@@ -35,6 +36,8 @@ No code comes from the Atari 2600 Image Optimizer. Its repository has no overall
 I check the work by using it: my own photos through the page, and the cartridges it makes in Stella and on a real Atari 2600 from a Harmony cartridge. That is the plan for each stage of this project. I do not review the code line by line; the automated checks below do that job.
 
 `make test` makes cartridges and runs them in an emulator (6502.ts). Every pixel on the screen must match the page's preview, and every frame must be exactly 262 lines, the length an NTSC television expects, or 312 for PAL. Each type of picture is tried with random dots and random colours on all 192 lines, and so are Colour cells and the looks that show two pictures in turn, frame by frame. Cartridges of 2, 3, 8 and 16 pictures are played through with the joystick, and the timer, the hold button, the title and every switch are tried. If Stella is installed, it is asked what type of cartridge each of 256 test files is, and has to get them all right. Another test changes a single dot and confirms the check notices.
+
+The example album is played from start to finish in the emulator when it is made: every page has to match its preview and come on time, and every frame has to be 262 lines.
 
 A cartridge with music is run with random pictures and random sound: every dot and every level has to be right, and every level on time.
 

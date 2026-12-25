@@ -8,6 +8,7 @@ journal-raw/
 # cartridges and people's own photos never go in this repo
 *.bin
 *.a26
+!site/album/cart-of-memories.bin
 photos/
 
 # build output

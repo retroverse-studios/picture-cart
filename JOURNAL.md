@@ -183,3 +183,13 @@ Random pictures and random sound ran for 300 frames with every dot and level rig
 ## 2026-12-24: a song
 
 *Cart of Memories*, a piano ballad, is on the page, with a **Listen to the song** button near the top. Generative AI models wrote the words from this project's own documents and made the music and singing, and Michael picked it by ear from three takes. It belongs to [Third Voice](https://third-voice.retroverse.studio/). It is about family photographs, so the plan is an example cartridge with this song playing over a made-up album. The page's rules now let it play a sound file from its own site. It still sends nothing anywhere.
+
+## 2026-12-25: the example album
+
+Visitors add their own photos and their own song, so the page had nothing to show until they did. Michael asked for one to be made up for the landing page, with *Cart of Memories* playing over it.
+
+- **The size of it.** The largest cartridge holds about two minutes of sound beside 16 pages, and the second chorus ends two minutes in. So it plays the title and two verses, and goes round.
+- **In time.** Every page stays the same time, 7.6 seconds. The pictures were chosen for the lines being sung then: the windy beach, the cake with too many candles, the baby in the woollen hat, the wedding in the rain. The music is exactly as long as the 16 pages, so they stay together each time round.
+- **Painted, not photographed.** The family is made up. The title says so on the cartridge, and the page says so too.
+- **What 96 dots will take.** A plain background matters more than anything. A woman on a bicycle in a field could not be found in it, and nor could two dancers in a kitchen. Both were painted again with nothing behind them. Two-tone was the best look for 12 of the 15.
+- **A video on the page.** It is made from the pages and the levels on the cartridge, and does not flicker. The page still asks the network for nothing until somebody presses play.

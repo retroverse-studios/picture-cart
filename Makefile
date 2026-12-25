@@ -12,7 +12,7 @@ node_modules: package.json package-lock.json
 	npm ci
 	touch node_modules
 
-site/index.html: node_modules page/page.html page/earthrise.jpg $(wildcard src/*.js src/*.mjs src/core/*.js)
+site/index.html: node_modules page/page.html page/earthrise.jpg page/album.png $(wildcard src/*.js src/*.mjs src/core/*.js)
 	mkdir -p site
 	node src/build.mjs
 

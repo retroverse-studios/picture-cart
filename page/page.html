@@ -74,6 +74,7 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <header class="band top"><div class="in">
 <h1>Picture Cart</h1>
 <p class="lede">Turn your photos into a cartridge file for the Atari 2600. Put one on it, or fill an album: up to 16 pages with layouts, frames, captions and message cards. <a href="https://2600.retroverse.studio/trailers.html#picture-cart">Watch the trailer</a></p>
+<p><a style="text-decoration:none" class="btn" href="#album">See an example album</a></p>
 <!-- third-voice:cta --><p><a style="text-decoration:none" class="btn" href="#song">Listen to the song</a></p><!-- /third-voice:cta -->
 <div class="two">
 <div class="set"><div id="view"><canvas id="tv" width="160" height="192" role="img" aria-label="Your picture as the Atari 2600 would show it" aria-busy="true"></canvas>
@@ -232,6 +233,14 @@ table{border-collapse:collapse;margin:0 0 16px}td{padding:8px 14px 8px 0;border-
 <p>A Detailed picture flickers 25 or 30 times a second. So do the four-tone and four-colour looks, and on a Detailed picture they flicker 12 or 15 times a second. That can trouble people with photosensitive epilepsy or migraine.</p>
 <div class="do"><button type="button" class="go" id="calm">Play without flashing</button><button type="button" id="flashing">Play with flashing</button><button type="button" id="flashno">Cancel</button></div>
 <p class="hint" id="calmnote" style="margin:12px 0 0">Without flashing, Detailed pictures play as Steady ones, 48 wide, and the looks that flicker become ones that do not. The cartridge you save does not change.</p></dialog>
+
+<section id="album" class="band"><div class="in">
+<h2>An example album</h2>
+<p><em>Cart of Memories</em> is one cartridge: a title, 15 pictures, and the first two minutes of <a href="#song">our song</a>, played by the console itself. It was made with the same code as the tool above. The family is made up. A generative AI model painted the pictures, and nobody in them is real.</p>
+<video controls playsinline preload="none" poster="/*ALBUM*/" src="album/cart-of-memories.mp4" width="960" height="720" style="display:block;width:100%;max-width:640px;height:auto;margin:1rem 0;background:#000;border-radius:10px"><track kind="captions" src="album/cart-of-memories.vtt" srclang="en" label="The words"></video>
+<div class="do"><a class="btn go" style="text-decoration:none" href="album/cart-of-memories.bin" download>Download the cartridge&nbsp;<small>512K</small></a></div>
+<p class="hint" style="margin-top:12px">The video shows the cartridge's own pictures and sound, without the flicker. The cartridge does flicker, 30 times a second. It is of type 3E, for NTSC consoles, and plays in Stella. Not every flash cartridge takes one this size.</p>
+</div></section>
 
 <!-- third-voice:song -->
 <section id="song" class="band">
